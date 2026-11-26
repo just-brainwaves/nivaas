@@ -1,0 +1,141 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.clock import now
+from app.core.database import get_db
+from app.core.deps import current_user, require
+from app.core.errors import bad_request, forbidden
+from app.core.lookup import get_or_404
+from app.core.scope import apply_scope, can_touch
+from app.models.deal import DEAL_STAGES, Deal, Negotiation, Payment
+from app.models.property import Property
+from app.models.user import User
+from app.schemas.operations import DealIn, DealOut, DealPatch, OfferIn, OfferOut, PaymentIn, PaymentOut
+from app.services import audit, codes, finance, notify, timeline
+from app.services import properties as property_svc
+from app.api.routes.contacts import visible
+
+router = APIRouter(prefix="/deals", tags=["deals"])
+STAGE_TO_PROPERTY = {"negotiation": "negotiation", "token": "on_hold", "booked": "on_hold"}
+
+
+def present(deal: Deal, user: User) -> DealOut:
+    out = DealOut.model_validate(deal)
+    return out.model_copy(update={"money": finance.money(deal) if user.can("finance.view") or deal.user_id == user.id else {}})
+
+
+def _deal(db: Session, user: User, deal_id: int) -> Deal:
+    deal = get_or_404(db, Deal, deal_id, "Deal")
+    if not (user.can("finance.view") or can_touch(db, user, deal.user_id)):
+        raise forbidden()
+    return deal
+
+
+def _scoped(db: Session, user: User):
+    query = select(Deal)
+    return query if user.can("finance.view") else apply_scope(query, Deal.user_id, db, user)
+
+
+@router.get("", response_model=list[DealOut])
+def list_deals(stage: str | None = None, user_id: int | None = None, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    query = _scoped(db, user)
+    if stage:
+        query = query.where(Deal.stage.in_(stage.split(",")))
+    if user_id:
+        query = query.where(Deal.user_id == user_id)
+    return [present(d, user) for d in db.scalars(query.order_by(Deal.updated_at.desc()).limit(400)).unique()]
+
+
+@router.get("/{deal_id}", response_model=DealOut)
+def get_deal(deal_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return present(_deal(db, user, deal_id), user)
+
+
+@router.post("", response_model=DealOut, status_code=201)
+def create_deal(body: DealIn, db: Session = Depends(get_db), user: User = Depends(require("deals.edit"))):
+    buyer = visible(db, user, body.buyer_id)
+    prop = get_or_404(db, Property, body.property_id, "Property")
+    deal = Deal(
+        **body.model_dump(exclude={"asking_price", "seller_id", "user_id"}),
+        code=codes.next_code(db, Deal, "deal"),
+        asking_price=body.asking_price or prop.effective_price,
+        seller_id=body.seller_id or prop.owner_id,
+        user_id=body.user_id or buyer.assigned_to_id or user.id,
+    )
+    db.add(deal)
+    db.flush()
+    timeline.log(db, user, "deal", f"Deal {deal.code} opened for {prop.title}", buyer.id, property_id=prop.id)
+    timeline.advance(db, user, buyer.id, "negotiation" if body.stage in ("negotiation", "token", "booked") else "shared")
+    audit.record(db, user, "create", "deal", deal.id, code=deal.code)
+    db.commit()
+    db.refresh(deal)
+    return present(deal, user)
+
+
+@router.patch("/{deal_id}", response_model=DealOut)
+def update_deal(deal_id: int, body: DealPatch, db: Session = Depends(get_db), user: User = Depends(require("deals.edit"))):
+    deal = _deal(db, user, deal_id)
+    changes = body.model_dump(exclude_unset=True)
+    stage = changes.get("stage")
+    if stage and stage not in DEAL_STAGES:
+        raise bad_request("Unknown deal stage")
+    if stage == "lost" and not (changes.get("lost_reason") or deal.lost_reason):
+        raise bad_request("Please give a reason before marking a deal as lost")
+    for key, value in changes.items():
+        setattr(deal, key, value)
+
+    if stage and stage != "lost":
+        timeline.log(db, user, "deal", f"Deal {deal.code} moved to {stage}", deal.buyer_id, property_id=deal.property_id)
+        if stage in STAGE_TO_PROPERTY:
+            property_svc.apply_update(db, deal.property, {"status": STAGE_TO_PROPERTY[stage]}, user)
+    if stage == "closed":
+        deal.closed_at = deal.closed_at or now()
+        deal.final_amount = deal.final_amount or deal.asking_price
+        sold = "sold" if deal.property.transaction == "sale" else "rented"
+        property_svc.apply_update(db, deal.property, {"status": sold}, user)
+        timeline.advance(db, user, deal.buyer_id, "converted")
+        deal.buyer.status = "converted"
+        notify.push_owners(db, f"Deal closed: {deal.code}", f"{deal.property.title} with {deal.buyer.name}", f"/deals/{deal.id}", "deal")
+    if stage == "lost" and deal.property.status in ("negotiation", "on_hold"):
+        property_svc.apply_update(db, deal.property, {"status": "available"}, user)
+
+    audit.record(db, user, "update", "deal", deal.id, **changes)
+    db.commit()
+    db.refresh(deal)
+    return present(deal, user)
+
+
+@router.get("/{deal_id}/offers", response_model=list[OfferOut])
+def offers(deal_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return _deal(db, user, deal_id).offers
+
+
+@router.post("/{deal_id}/offers", response_model=OfferOut, status_code=201)
+def add_offer(deal_id: int, body: OfferIn, db: Session = Depends(get_db), user: User = Depends(require("deals.edit"))):
+    deal = _deal(db, user, deal_id)
+    offer = Negotiation(deal_id=deal.id, user_id=user.id, **body.model_dump())
+    db.add(offer)
+    if deal.stage in ("interested", "shared", "visited"):
+        deal.stage = "negotiation"
+    timeline.log(db, user, "negotiation", f"{body.party.title()} offered ₹{body.amount:,.0f}", deal.buyer_id, property_id=deal.property_id)
+    audit.record(db, user, "offer", "deal", deal.id, party=body.party, amount=body.amount)
+    db.commit()
+    db.refresh(offer)
+    return offer
+
+
+@router.get("/{deal_id}/payments", response_model=list[PaymentOut])
+def payments(deal_id: int, db: Session = Depends(get_db), user: User = Depends(require("finance.view"))):
+    return db.scalars(select(Payment).where(Payment.deal_id == deal_id).order_by(Payment.received_on.desc())).all()
+
+
+@router.post("/{deal_id}/payments", response_model=PaymentOut, status_code=201)
+def add_payment(deal_id: int, body: PaymentIn, db: Session = Depends(get_db), user: User = Depends(require("finance.edit"))):
+    deal = get_or_404(db, Deal, deal_id, "Deal")
+    payment = Payment(deal_id=deal.id, user_id=user.id, **body.model_dump())
+    db.add(payment)
+    audit.record(db, user, "payment", "deal", deal.id, kind=body.kind, amount=body.amount)
+    db.commit()
+    db.refresh(payment)
+    return payment

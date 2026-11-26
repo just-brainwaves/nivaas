@@ -1,0 +1,165 @@
+"""Site visits, matches and deals."""
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import ContactBrief, Schema, UserBrief
+
+
+class PropertyBrief(Schema):
+    id: int
+    code: str
+    title: str
+    asking_price: float
+    rent: float | None = None
+    transaction: str
+    bhk: int | None = None
+    status: str
+    images: list[str] = []
+    locality_id: int
+
+
+class MatchOut(BaseModel):
+    requirement_id: int
+    requirement_label: str
+    buyer: ContactBrief
+    property: PropertyBrief
+    locality: str
+    score: float
+    tier: str
+    state: str
+    breakdown: list[dict]
+
+
+class MatchStateIn(BaseModel):
+    requirement_id: int
+    property_id: int
+    state: str = Field(pattern="^(suggested|shortlisted|dismissed|shared)$")
+
+
+class VisitIn(BaseModel):
+    contact_id: int
+    property_id: int
+    user_id: int | None = None
+    lead_id: int | None = None
+    scheduled_at: datetime
+    meeting_point: str = ""
+
+
+class VisitPatch(BaseModel):
+    status: str | None = None
+    scheduled_at: datetime | None = None
+    interest: int | None = Field(default=None, ge=1, le=5)
+    feedback: str | None = None
+    objections: str | None = None
+    next_action: str | None = None
+    followup_at: datetime | None = None
+
+
+class CheckInIn(BaseModel):
+    lat: float | None = None
+    lng: float | None = None
+
+
+class VisitOut(Schema):
+    id: int
+    contact: ContactBrief
+    property: PropertyBrief
+    user: UserBrief
+    lead_id: int | None = None
+    scheduled_at: datetime
+    meeting_point: str
+    status: str
+    interest: int | None = None
+    feedback: str
+    objections: str
+    next_action: str
+    checked_in_at: datetime | None = None
+
+
+class DealIn(BaseModel):
+    buyer_id: int
+    property_id: int
+    seller_id: int | None = None
+    partner_id: int | None = None
+    user_id: int | None = None
+    stage: str = "interested"
+    asking_price: float | None = None
+    expected_close: date | None = None
+    brokerage_mode: str = Field(default="percent", pattern="^(percent|fixed)$")
+    brokerage_value: float = 1.0
+    partner_share_pct: float = 0
+    incentive_pct: float = 10
+    notes: str = ""
+
+
+class DealPatch(BaseModel):
+    stage: str | None = None
+    final_amount: float | None = None
+    token_amount: float | None = None
+    booking_amount: float | None = None
+    expected_close: date | None = None
+    brokerage_mode: str | None = None
+    brokerage_value: float | None = None
+    partner_share_pct: float | None = None
+    incentive_pct: float | None = None
+    lost_reason: str | None = None
+    notes: str | None = None
+
+
+class OfferIn(BaseModel):
+    party: str = Field(pattern="^(buyer|seller)$")
+    amount: float = Field(gt=0)
+    note: str = ""
+
+
+class OfferOut(Schema):
+    id: int
+    party: str
+    amount: float
+    note: str
+    at: datetime
+
+
+class PaymentIn(BaseModel):
+    kind: str = Field(default="brokerage", pattern="^(brokerage|partner|incentive)$")
+    amount: float = Field(gt=0)
+    received_on: date
+    mode: str = "bank"
+    reference: str = ""
+
+
+class PaymentOut(Schema):
+    id: int
+    deal_id: int
+    kind: str
+    amount: float
+    received_on: date
+    mode: str
+    reference: str
+
+
+class DealOut(Schema):
+    id: int
+    code: str
+    buyer: ContactBrief
+    seller: ContactBrief | None = None
+    partner: ContactBrief | None = None
+    property: PropertyBrief
+    user: UserBrief
+    stage: str
+    asking_price: float
+    final_amount: float | None = None
+    token_amount: float | None = None
+    booking_amount: float | None = None
+    expected_close: date | None = None
+    closed_at: datetime | None = None
+    lost_reason: str
+    brokerage_mode: str
+    brokerage_value: float
+    partner_share_pct: float
+    incentive_pct: float
+    notes: str
+    created_at: datetime
+    money: dict = {}

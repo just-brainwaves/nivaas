@@ -1,0 +1,123 @@
+{
+ "apartment": [
+  "/placeholders/apartment-01.jpg",
+  "/placeholders/apartment-02.jpg",
+  "/placeholders/apartment-03.jpg",
+  "/placeholders/apartment-04.jpg",
+  "/placeholders/apartment-05.jpg",
+  "/placeholders/apartment-06.jpg",
+  "/placeholders/apartment-07.jpg",
+  "/placeholders/apartment-08.jpg",
+  "/placeholders/apartment-09.jpg",
+  "/placeholders/apartment-10.jpg",
+  "/placeholders/apartment-11.jpg",
+  "/placeholders/apartment-12.jpg",
+  "/placeholders/apartment-13.jpg",
+  "/placeholders/apartment-14.jpg",
+  "/placeholders/apartment-15.jpg",
+  "/placeholders/apartment-16.jpg",
+  "/placeholders/apartment-17.jpg",
+  "/placeholders/apartment-18.jpg"
+ ],
+ "house": [
+  "/placeholders/house-01.jpg",
+  "/placeholders/house-02.jpg",
+  "/placeholders/house-03.jpg",
+  "/placeholders/house-04.jpg",
+  "/placeholders/house-05.jpg",
+  "/placeholders/house-06.jpg",
+  "/placeholders/house-07.jpg",
+  "/placeholders/house-08.jpg"
+ ],
+ "villa": [
+  "/placeholders/villa-01.jpg",
+  "/placeholders/villa-02.jpg",
+  "/placeholders/villa-03.jpg",
+  "/placeholders/villa-04.jpg",
+  "/placeholders/villa-05.jpg",
+  "/placeholders/villa-06.jpg",
+  "/placeholders/villa-07.jpg",
+  "/placeholders/villa-08.jpg",
+  "/placeholders/villa-09.jpg"
+ ],
+ "shop": [
+  "/placeholders/shop-01.jpg",
+  "/placeholders/shop-02.jpg",
+  "/placeholders/shop-03.jpg",
+  "/placeholders/shop-04.jpg",
+  "/placeholders/shop-05.jpg",
+  "/placeholders/shop-06.jpg"
+ ],
+ "office": [
+  "/placeholders/office-01.jpg",
+  "/placeholders/office-02.jpg",
+  "/placeholders/office-03.jpg",
+  "/placeholders/office-04.jpg",
+  "/placeholders/office-05.jpg",
+  "/placeholders/office-06.jpg",
+  "/placeholders/office-07.jpg"
+ ],
+ "industrial": [
+  "/placeholders/industrial-01.jpg",
+  "/placeholders/industrial-02.jpg",
+  "/placeholders/industrial-03.jpg",
+  "/placeholders/industrial-04.jpg",
+  "/placeholders/industrial-05.jpg",
+  "/placeholders/industrial-06.jpg",
+  "/placeholders/industrial-07.jpg"
+ ],
+ "living": [
+  "/placeholders/living-01.jpg",
+  "/placeholders/living-02.jpg",
+  "/placeholders/living-03.jpg",
+  "/placeholders/living-04.jpg",
+  "/placeholders/living-05.jpg",
+  "/placeholders/living-06.jpg",
+  "/placeholders/living-07.jpg"
+ ],
+ "bedroom": [
+  "/placeholders/bedroom-01.jpg",
+  "/placeholders/bedroom-02.jpg",
+  "/placeholders/bedroom-03.jpg",
+  "/placeholders/bedroom-04.jpg",
+  "/placeholders/bedroom-05.jpg",
+  "/placeholders/bedroom-06.jpg",
+  "/placeholders/bedroom-07.jpg",
+  "/placeholders/bedroom-08.jpg"
+ ],
+ "bathroom": [
+  "/placeholders/bathroom-01.jpg",
+  "/placeholders/bathroom-02.jpg",
+  "/placeholders/bathroom-03.jpg",
+  "/placeholders/bathroom-04.jpg"
+ ],
+ "kitchen": [
+  "/placeholders/kitchen-01.jpg",
+  "/placeholders/kitchen-02.jpg",
+  "/placeholders/kitchen-03.jpg",
+  "/placeholders/kitchen-04.jpg",
+  "/placeholders/kitchen-05.jpg"
+ ],
+ "office_interior": [
+  "/placeholders/office-interior-01.jpg",
+  "/placeholders/office-interior-02.jpg"
+ ],
+ "showroom": [
+  "/placeholders/showroom-01.jpg",
+  "/placeholders/showroom-02.jpg",
+  "/placeholders/showroom-03.jpg"
+ ],
+ "land": [
+  "/placeholders/land-01.jpg",
+  "/placeholders/land-02.jpg",
+  "/placeholders/land-03.jpg",
+  "/placeholders/land-04.jpg",
+  "/placeholders/land-05.jpg",
+  "/placeholders/land-06.jpg",
+  "/placeholders/land-07.jpg",
+  "/placeholders/land-08.jpg",
+  "/placeholders/land-09.jpg",
+  "/placeholders/land-10.jpg",
+  "/placeholders/land-11.jpg"
+ ]
+}

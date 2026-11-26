@@ -1,0 +1,602 @@
+{
+ "kinds": {
+  "apartment": [
+   "/placeholders/apartment-01.jpg",
+   "/placeholders/apartment-02.jpg",
+   "/placeholders/apartment-03.jpg",
+   "/placeholders/apartment-04.jpg",
+   "/placeholders/apartment-05.jpg",
+   "/placeholders/apartment-06.jpg",
+   "/placeholders/apartment-07.jpg",
+   "/placeholders/apartment-08.jpg",
+   "/placeholders/apartment-09.jpg",
+   "/placeholders/apartment-10.jpg",
+   "/placeholders/apartment-11.jpg",
+   "/placeholders/apartment-12.jpg",
+   "/placeholders/apartment-13.jpg",
+   "/placeholders/apartment-14.jpg",
+   "/placeholders/apartment-15.jpg",
+   "/placeholders/apartment-16.jpg",
+   "/placeholders/apartment-17.jpg",
+   "/placeholders/apartment-18.jpg"
+  ],
+  "house": [
+   "/placeholders/house-01.jpg",
+   "/placeholders/house-02.jpg",
+   "/placeholders/house-03.jpg",
+   "/placeholders/house-04.jpg",
+   "/placeholders/house-05.jpg",
+   "/placeholders/house-06.jpg",
+   "/placeholders/house-07.jpg",
+   "/placeholders/house-08.jpg"
+  ],
+  "villa": [
+   "/placeholders/villa-01.jpg",
+   "/placeholders/villa-02.jpg",
+   "/placeholders/villa-03.jpg",
+   "/placeholders/villa-04.jpg",
+   "/placeholders/villa-05.jpg",
+   "/placeholders/villa-06.jpg",
+   "/placeholders/villa-07.jpg",
+   "/placeholders/villa-08.jpg",
+   "/placeholders/villa-09.jpg"
+  ],
+  "shop": [
+   "/placeholders/shop-01.jpg",
+   "/placeholders/shop-02.jpg",
+   "/placeholders/shop-03.jpg",
+   "/placeholders/shop-04.jpg",
+   "/placeholders/shop-05.jpg",
+   "/placeholders/shop-06.jpg"
+  ],
+  "office": [
+   "/placeholders/office-01.jpg",
+   "/placeholders/office-02.jpg",
+   "/placeholders/office-03.jpg",
+   "/placeholders/office-04.jpg",
+   "/placeholders/office-05.jpg",
+   "/placeholders/office-06.jpg",
+   "/placeholders/office-07.jpg"
+  ],
+  "industrial": [
+   "/placeholders/industrial-01.jpg",
+   "/placeholders/industrial-02.jpg",
+   "/placeholders/industrial-03.jpg",
+   "/placeholders/industrial-04.jpg",
+   "/placeholders/industrial-05.jpg",
+   "/placeholders/industrial-06.jpg",
+   "/placeholders/industrial-07.jpg"
+  ],
+  "living": [
+   "/placeholders/living-01.jpg",
+   "/placeholders/living-02.jpg",
+   "/placeholders/living-03.jpg",
+   "/placeholders/living-04.jpg",
+   "/placeholders/living-05.jpg",
+   "/placeholders/living-06.jpg",
+   "/placeholders/living-07.jpg"
+  ],
+  "bedroom": [
+   "/placeholders/bedroom-01.jpg",
+   "/placeholders/bedroom-02.jpg",
+   "/placeholders/bedroom-03.jpg",
+   "/placeholders/bedroom-04.jpg",
+   "/placeholders/bedroom-05.jpg",
+   "/placeholders/bedroom-06.jpg",
+   "/placeholders/bedroom-07.jpg",
+   "/placeholders/bedroom-08.jpg"
+  ],
+  "bathroom": [
+   "/placeholders/bathroom-01.jpg",
+   "/placeholders/bathroom-02.jpg",
+   "/placeholders/bathroom-03.jpg",
+   "/placeholders/bathroom-04.jpg"
+  ],
+  "kitchen": [
+   "/placeholders/kitchen-01.jpg",
+   "/placeholders/kitchen-02.jpg",
+   "/placeholders/kitchen-03.jpg",
+   "/placeholders/kitchen-04.jpg",
+   "/placeholders/kitchen-05.jpg"
+  ],
+  "office_interior": [
+   "/placeholders/office-interior-01.jpg",
+   "/placeholders/office-interior-02.jpg"
+  ],
+  "showroom": [
+   "/placeholders/showroom-01.jpg",
+   "/placeholders/showroom-02.jpg",
+   "/placeholders/showroom-03.jpg"
+  ],
+  "land": [
+   "/placeholders/land-01.jpg",
+   "/placeholders/land-02.jpg",
+   "/placeholders/land-03.jpg",
+   "/placeholders/land-04.jpg",
+   "/placeholders/land-05.jpg",
+   "/placeholders/land-06.jpg",
+   "/placeholders/land-07.jpg",
+   "/placeholders/land-08.jpg",
+   "/placeholders/land-09.jpg",
+   "/placeholders/land-10.jpg",
+   "/placeholders/land-11.jpg"
+  ]
+ },
+ "credits": {
+  "/placeholders/apartment-01.jpg": {
+   "artist": "iMahesh",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sukhii_Ubuntu,_Hyderabad_-_High-rise_residential_towers_with_rooftop_sky_bridges.jpg"
+  },
+  "/placeholders/apartment-02.jpg": {
+   "artist": "iMahesh",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sukhii_Ubuntu_(Hyderabad)_-_High-rise_residential_towers_with_rooftop_sky_bridges.jpg"
+  },
+  "/placeholders/apartment-03.jpg": {
+   "artist": "Sanfy",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Tower_blocks_in_Mira_Road.jpg"
+  },
+  "/placeholders/apartment-04.jpg": {
+   "artist": "Nicolas Vigier",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:A_skyscraper_in_Mumbai_from_railway_station.jpg"
+  },
+  "/placeholders/apartment-05.jpg": {
+   "artist": "Marwada",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Althanrise.jpg"
+  },
+  "/placeholders/apartment-06.jpg": {
+   "artist": "User:Deepak",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Apartmentingurgaon.JPG"
+  },
+  "/placeholders/apartment-07.jpg": {
+   "artist": "Sprajendra94",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Building_01.jpg"
+  },
+  "/placeholders/apartment-08.jpg": {
+   "artist": "Okay bhargav Photography",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:City_Bulding_by_Okay_Bhargav.jpg"
+  },
+  "/placeholders/apartment-09.jpg": {
+   "artist": "Pithwilds",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Gurgoan3.JPG"
+  },
+  "/placeholders/apartment-10.jpg": {
+   "artist": "Vinayaraj",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Konkan_Railway_-_views_from_train_on_a_Monsoon_Season_(4).JPG"
+  },
+  "/placeholders/apartment-11.jpg": {
+   "artist": "Nikhilb239",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Residential_area,_Vaishali,_Delhi.jpg"
+  },
+  "/placeholders/apartment-12.jpg": {
+   "artist": "Signum37d",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Signature_Global_Affordable_Housing_Project_Gurgaon.jpg"
+  },
+  "/placeholders/apartment-13.jpg": {
+   "artist": "prakash dakhara",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Subhash_Nagar,_Nana_Varachha,_Surat,_Gujarat_395006,_India_-_panoramio.jpg"
+  },
+  "/placeholders/apartment-14.jpg": {
+   "artist": "Oviyan2014",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Under_construction_residential_Buildings.jpg"
+  },
+  "/placeholders/apartment-15.jpg": {
+   "artist": "juggadery",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kolkata_56_(24925385480).jpg"
+  },
+  "/placeholders/apartment-16.jpg": {
+   "artist": "Adityamadhav83",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:New_Residential_Complex_at_Hydershakote.JPG"
+  },
+  "/placeholders/apartment-17.jpg": {
+   "artist": "Biswarup Ganguly",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Unitech_-_Gateway_Cluster_1_-_Residential_Complex_-_Santragachi_-_Howrah_2014-04-06_0611.JPG"
+  },
+  "/placeholders/apartment-18.jpg": {
+   "artist": "Biswarup Ganguly",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Eastern_Tower_Apartments_-_Forum_Atmosphere_-_Residential_Complex_Under_Construction_-_Kolkata_2015-11-18_5285.JPG"
+  },
+  "/placeholders/house-01.jpg": {
+   "artist": "Ajuputhuvely",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:A_house_in_India_with_a_red_roof.jpg"
+  },
+  "/placeholders/house-02.jpg": {
+   "artist": "Shyamal",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Burde_guest_house.jpg"
+  },
+  "/placeholders/house-03.jpg": {
+   "artist": "Vudhavi karangal india",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:B%C3%A2timent_apres.jpg"
+  },
+  "/placeholders/house-04.jpg": {
+   "artist": "Paul Hamilton",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Doon_Valley_Homes_(5274456681).jpg"
+  },
+  "/placeholders/house-05.jpg": {
+   "artist": "Nicolas C",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:An_old_building_decorated_with_glazed_tiles,_Haridwar.jpg"
+  },
+  "/placeholders/house-06.jpg": {
+   "artist": "Charles Haynes",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:%22Bangalore_Gothic%22_Bungalow.jpg"
+  },
+  "/placeholders/house-07.jpg": {
+   "artist": "Premnath.T.Murkoth",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:7-Edward_Brennen%27s_Bunglow._Later_Sub.collectors_Bunglow.jpg"
+  },
+  "/placeholders/house-08.jpg": {
+   "artist": "L. Shyamal",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:KalbaneYemmegundi.jpg"
+  },
+  "/placeholders/villa-01.jpg": {
+   "artist": "Genreofdesign1",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Villaa.jpg"
+  },
+  "/placeholders/villa-02.jpg": {
+   "artist": "Rizwan jafar",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Banglow.jpg"
+  },
+  "/placeholders/villa-03.jpg": {
+   "artist": "Adam Jones from Kelowna, BC, Canada",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Colonial-Style_Bungalow_-_Hastings_Road_-_Allahabad_-_Uttar_Pradesh_-_India_(12564239855).jpg"
+  },
+  "/placeholders/villa-04.jpg": {
+   "artist": "Mayfairhotelsindia",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Royal_Villa.jpg"
+  },
+  "/placeholders/villa-05.jpg": {
+   "artist": "SURJODOY BOSE",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bunglow_at_west_Bengal,India.jpg"
+  },
+  "/placeholders/villa-06.jpg": {
+   "artist": "Yercaud-elango",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sekar_coffee-1-yercaud-salem-India.jpg"
+  },
+  "/placeholders/villa-07.jpg": {
+   "artist": "This Photo was taken by Timothy A. Gonsalves. Feel free to use my photos, but pl",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Youngzin_Gemur_Khar_Lahaul_Jun24_A7CR_00176.jpg"
+  },
+  "/placeholders/villa-08.jpg": {
+   "artist": "Amitabha Gupta",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Parijat_Villa_alias_District_Judge%27s_Bungalow,_MJN_Road,_Cooch_Behar,_West_Bengal,_India_04.jpg"
+  },
+  "/placeholders/villa-09.jpg": {
+   "artist": "Pymouss",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Dinard_-_villa_India_20250815.jpg"
+  },
+  "/placeholders/shop-01.jpg": {
+   "artist": "Manukrishnan80",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:DTP_centre_at_Kanyakulankara_Jn..jpg"
+  },
+  "/placeholders/shop-02.jpg": {
+   "artist": "Balakets",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kannanelectrical.jpg"
+  },
+  "/placeholders/shop-03.jpg": {
+   "artist": "PP Yoonus",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Pouna.jpeg"
+  },
+  "/placeholders/shop-04.jpg": {
+   "artist": "PP Yoonus",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Imphal,_Manipur_(208).jpeg"
+  },
+  "/placeholders/shop-05.jpg": {
+   "artist": "Scott Dexter from Brooklyn, US",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:India,_Day_9_(3334171016).jpg"
+  },
+  "/placeholders/shop-06.jpg": {
+   "artist": "Jan Bockaert",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:India_DSC01392_(16515153737).jpg"
+  },
+  "/placeholders/office-01.jpg": {
+   "artist": "Chennai One",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Chennai_One_IT_Park_SEZ.jpg"
+  },
+  "/placeholders/office-02.jpg": {
+   "artist": "Aniruddhabo",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Fulcrum_Worldwide_software_delivery_centre_in_Pune.JPG"
+  },
+  "/placeholders/office-03.jpg": {
+   "artist": "Snssind",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:OfficeBuildings.jpg"
+  },
+  "/placeholders/office-04.jpg": {
+   "artist": "Pinakpani",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Beliaghata_Sale_Tax_Building_in_Kolkata_01.jpg"
+  },
+  "/placeholders/office-05.jpg": {
+   "artist": "This Photo was taken by Timothy A. Gonsalves. Feel free to use my photos, but pl",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:University_Centre_East_South_Faces_Ahmedabad_India_Jul22_R16_06156.jpg"
+  },
+  "/placeholders/office-06.jpg": {
+   "artist": "Biswarup Ganguly",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Tirumala_22_-_Commercial_Building_-_Maa_Flyover_-_Kolkata_2017-07-15_1548.JPG"
+  },
+  "/placeholders/office-07.jpg": {
+   "artist": "This Photo was taken by Timothy A. Gonsalves. Feel free to use my photos, but pl",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:AMSOM_Building_Ahmedabad_University_Gujarat_Jul22_A7C_02063.jpg"
+  },
+  "/placeholders/industrial-01.jpg": {
+   "artist": "Babin Mew",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Bandel_Goods_Shed.jpg"
+  },
+  "/placeholders/industrial-02.jpg": {
+   "artist": "urbzoo",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mumbai_Eastern_Waterfront_(3994521233).jpg"
+  },
+  "/placeholders/industrial-03.jpg": {
+   "artist": "urbzoo",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mumbai_Eastern_Waterfront_(3994529079).jpg"
+  },
+  "/placeholders/industrial-04.jpg": {
+   "artist": "Ganesh Dhamodkar",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Paddy_stored_in_warehouse.jpg"
+  },
+  "/placeholders/industrial-05.jpg": {
+   "artist": "Arianefineporcelain",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:FactoryImage.jpg"
+  },
+  "/placeholders/industrial-06.jpg": {
+   "artist": "Nikhil Gupta",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Industrial_building_clad_in_PUF_sandwich_panels,_India.jpg"
+  },
+  "/placeholders/industrial-07.jpg": {
+   "artist": "urbzoo",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mumbai_Eastern_Waterfront_(3994537259).jpg"
+  },
+  "/placeholders/living-01.jpg": {
+   "artist": "Deavmi",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Living_Room_2.jpg"
+  },
+  "/placeholders/living-02.jpg": {
+   "artist": "Bart Everson",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Living_Room_Mid-City_New_Orleans.jpg"
+  },
+  "/placeholders/living-03.jpg": {
+   "artist": "Larry D. Moore",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Living_Room_Sauer_Beckmann_Farm_Texas_2023.jpg"
+  },
+  "/placeholders/living-04.jpg": {
+   "artist": "Wilfredor",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:Living_room_in_apartment_of_Condom%C3%ADnio_do_Edif%C3%ADcio_Zaher,_Le_Blond,_Rio_de_Janeiro,_Brazil.jpg"
+  },
+  "/placeholders/living-05.jpg": {
+   "artist": "Frank Schulenburg",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Living_room_of_34988_Crows_Nest_Drive,_Sea_Ranch-1397.jpg"
+  },
+  "/placeholders/living-06.jpg": {
+   "artist": "Infrogmation of New Orleans",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Moqueur_Lane_Living_Room_New_Orleans_2016.jpg"
+  },
+  "/placeholders/living-07.jpg": {
+   "artist": "Markku Haverinen",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Photographs_of_Hvittr%C3%A4sk%E2%80%99s_Interior_-_Living_Room.jpg"
+  },
+  "/placeholders/bedroom-01.jpg": {
+   "artist": "Joe Lewis",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:2007-02-26_apartment_bedroom_(on_display)_in_Zuoying_District,_Kaohsiung.jpg"
+  },
+  "/placeholders/bedroom-02.jpg": {
+   "artist": "Joe Lewis",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:2007-02-26_apartment_bedroom_(on_display)_in_Zuoying_District,_Kaohsiung_01.jpg"
+  },
+  "/placeholders/bedroom-03.jpg": {
+   "artist": "Paikan06",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:Apartment_hotel_Nice.jpg"
+  },
+  "/placeholders/bedroom-04.jpg": {
+   "artist": "Chris Olszewski",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bedroom,_Interior_of_apartment_in_Brisbane,_2025,_01.jpg"
+  },
+  "/placeholders/bedroom-05.jpg": {
+   "artist": "Chris Olszewski",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bedroom,_Interior_of_apartment_in_Brisbane,_2025,_02.jpg"
+  },
+  "/placeholders/bedroom-06.jpg": {
+   "artist": "IFERREIRO",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bedroom_big_bed.jpg"
+  },
+  "/placeholders/bedroom-07.jpg": {
+   "artist": "Kotivalo",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bedroom_in_loft_apt_2.jpg"
+  },
+  "/placeholders/bedroom-08.jpg": {
+   "artist": "IFERREIRO",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sleeping_room.jpg"
+  },
+  "/placeholders/bathroom-01.jpg": {
+   "artist": "Basile Morin",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bathroom_of_Khan_Pool_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg"
+  },
+  "/placeholders/bathroom-02.jpg": {
+   "artist": "Nenad Stojkovic",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Red_modern_bathroom_interior._(51528276166).jpg"
+  },
+  "/placeholders/bathroom-03.jpg": {
+   "artist": "Joe Mabel",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sixes,_Oregon_-_Patrick_Hughes_House_-_interior_16_-_bathroom.jpg"
+  },
+  "/placeholders/bathroom-04.jpg": {
+   "artist": "w_lemay",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bathroom,_Paul_Schweiker_House_and_Studio,_Meacham_Road,_Schaumburg,_IL.jpg"
+  },
+  "/placeholders/kitchen-01.jpg": {
+   "artist": "Fauraglobal",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Interior_of_FAURA_showroom,_Westminster,_London_02.jpg"
+  },
+  "/placeholders/kitchen-02.jpg": {
+   "artist": "NeONBRAND neonbrand",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:Blue_white_kitchen_interior_(Unsplash).jpg"
+  },
+  "/placeholders/kitchen-03.jpg": {
+   "artist": "Chris Olszewski",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Kitchen,_Interior_of_apartment_in_Brisbane,_2025,_03.jpg"
+  },
+  "/placeholders/kitchen-04.jpg": {
+   "artist": "Infrogmation of New Orleans",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Terrytown_Louisiana_Kitchen_Interior.jpg"
+  },
+  "/placeholders/kitchen-05.jpg": {
+   "artist": "Shixart1985",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Modern_luxury_living_room_with_kitchen_interior.jpg"
+  },
+  "/placeholders/office-interior-01.jpg": {
+   "artist": "Finn Bjørklid",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bellona_office_03.jpg"
+  },
+  "/placeholders/office-interior-02.jpg": {
+   "artist": "Maja Borzymowska",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Displate_Warsaw_Office_Interior_2026.jpg"
+  },
+  "/placeholders/showroom-01.jpg": {
+   "artist": "Phillip Pessar",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newly_Open_Rivian_Showroom_Brickell,_Miami_Florida_Sept_2025_-_interior_space.jpg"
+  },
+  "/placeholders/showroom-02.jpg": {
+   "artist": "Wide Awake!",
+   "license": "CC BY 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Interior_of_the_AITO_Showroom_in_Mandaue_City_(2025-10-03).jpg"
+  },
+  "/placeholders/showroom-03.jpg": {
+   "artist": "Maja Borzymowska",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Displate_Warsaw_Office_Interior_2026.jpg"
+  },
+  "/placeholders/land-01.jpg": {
+   "artist": "Kambai Akau",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:An_empty_plot_of_land_in_GRA_Wukari.jpg"
+  },
+  "/placeholders/land-02.jpg": {
+   "artist": "Yun Huang Yong from Harbord, Australia",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Someone_is_really_serious_about_keeping_his_plot_of_land_empty..._(19876170725).jpg"
+  },
+  "/placeholders/land-03.jpg": {
+   "artist": "SuSanA Secretariat",
+   "license": "CC BY 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sludge_Treatment_Facility_(7825765620).jpg"
+  },
+  "/placeholders/land-04.jpg": {
+   "artist": "themeanminnn",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Gay_World_Amusement_Park.jpg"
+  },
+  "/placeholders/land-05.jpg": {
+   "artist": "Derek Harper",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Empty_plot,_Ilsham_Marine_Drive_-_geograph.org.uk_-_6919789.jpg"
+  },
+  "/placeholders/land-06.jpg": {
+   "artist": "harmishhk",
+   "license": "CC BY-SA 2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:%22Analgadh%22_Gujarat_Agriculture_India_2012.jpg"
+  },
+  "/placeholders/land-07.jpg": {
+   "artist": "Raj Odedra",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Agriculture_and_Animal_Husbandry_is_a_part_of_India%27s_culture_Raju_Odedra_Mo_._._07698787895_-_panoramio_(10).jpg"
+  },
+  "/placeholders/land-08.jpg": {
+   "artist": "Raj Odedra",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Agriculture_and_Animal_Husbandry_is_a_part_of_India%27s_culture_Raju_Odedra_Mo_._._07698787895_-_panoramio_(12).jpg"
+  },
+  "/placeholders/land-09.jpg": {
+   "artist": "Raj Odedra",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Agriculture_and_Animal_Husbandry_is_a_part_of_India%27s_culture_Raju_Odedra_Mo_._._07698787895_-_panoramio_(4).jpg"
+  },
+  "/placeholders/land-10.jpg": {
+   "artist": "Rahul Bhadane",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Joggers_park,_Agriculture_farm.jpg"
+  },
+  "/placeholders/land-11.jpg": {
+   "artist": "Raj Odedra",
+   "license": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Agriculture_and_Animal_Husbandry_is_a_part_of_India%27s_culture_Raju_Odedra_Mo_._._07698787895_-_panoramio_(8).jpg"
+  }
+ }
+}

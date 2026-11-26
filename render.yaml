@@ -1,0 +1,20 @@
+# Render Blueprint for the Nivaas API (quick demo setup)
+# SQLite lives on the free instance's temporary disk, so the demo data
+# is recreated fresh whenever the service restarts or wakes from sleep.
+services:
+  - type: web
+    name: nivaas-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen
+    startCommand: uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENVIRONMENT
+        value: demo
