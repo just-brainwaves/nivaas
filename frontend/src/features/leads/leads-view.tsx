@@ -91,7 +91,7 @@ export function LeadsView() {
       ) : !data ? (
         <div className="flex gap-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[480px] w-72 shrink-0" />)}</div>
       ) : (
-        <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:-mx-8 md:px-8">
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 md:snap-none md:-mx-8 md:px-8">
           {BOARD.map((stage) => {
             const items = data.filter((l) => l.stage === stage)
             const meta = LEAD_STAGES[stage]
@@ -101,7 +101,7 @@ export function LeadsView() {
                 onDragOver={(e) => { e.preventDefault(); setOver(stage) }}
                 onDragLeave={() => setOver((s) => (s === stage ? null : s))}
                 onDrop={() => drop(stage)}
-                className={cn("glass flex max-h-[calc(100dvh-280px)] min-h-72 w-[272px] shrink-0 snap-start flex-col rounded-[var(--radius-card)] p-2.5 transition", over === stage && "ring-2 ring-iris-300")}
+                className={cn("glass flex max-h-[calc(100dvh-280px)] min-h-72 w-[calc(100vw-56px)] shrink-0 snap-start sm:w-[272px] flex-col rounded-[var(--radius-card)] p-2.5 transition", over === stage && "ring-2 ring-iris-300")}
               >
                 <header className="mb-2.5 flex items-center gap-2 px-1.5 pt-1">
                   <span className={cn("h-2 w-2 rounded-full", toneDots[meta.tone])} />

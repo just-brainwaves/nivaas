@@ -148,7 +148,7 @@ export function AssistantView() {
         <div ref={end} />
       </div>
 
-      <div className="sticky bottom-24 z-10 lg:bottom-4">
+      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-[linear-gradient(to_top,var(--color-canvas)_78%,transparent)] px-4 pt-8 lg:bottom-0 lg:mx-0 lg:px-0 lg:pb-4">
         {chat.length > 0 && suggestions.length > 0 && !busy && (
           <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
             {suggestions.map((s) => <button key={s} onClick={() => ask(s)} className="glass shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft hover:text-iris-600">{s}</button>)}

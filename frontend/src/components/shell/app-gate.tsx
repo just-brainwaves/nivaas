@@ -51,7 +51,7 @@ function Shell({ children }: { children: ReactNode }) {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-full max-w-[1480px] flex-1 px-4 pt-2 pb-28 md:px-8 lg:pb-12"
+          className="mx-auto w-full max-w-[1480px] flex-1 px-4 pt-2 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 lg:pb-12"
         >
           {children}
         </motion.main>

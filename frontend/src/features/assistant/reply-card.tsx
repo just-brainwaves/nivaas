@@ -20,6 +20,9 @@ function value(r: AssistantRecord) {
   return `${Math.round(r.value * 10) / 10}${r.unit ? ` ${r.unit}` : ""}`
 }
 
+/** Keeps area names readable when six bars share a phone width. */
+const short = (label: string) => (label.length > 8 ? `${label.slice(0, 7)}…` : label)
+
 function MiniChart({ chart }: { chart: NonNullable<Assistant["chart"]> }) {
   if (chart.type === "compare") {
     return (
@@ -42,7 +45,7 @@ function MiniChart({ chart }: { chart: NonNullable<Assistant["chart"]> }) {
     <div className="mt-3 h-36">
       <ResponsiveContainer>
         <BarChart data={chart.data}>
-          <XAxis dataKey="label" {...AXIS} interval={0} tick={{ ...AXIS.tick, fontSize: 10 }} />
+          <XAxis dataKey="label" {...AXIS} interval={0} tick={{ ...AXIS.tick, fontSize: 10 }} tickFormatter={short} />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(91,76,240,0.06)" }} />
           <Bar dataKey="value" name="Count" fill={SERIES.iris} radius={[4, 4, 0, 0]} maxBarSize={30} />
         </BarChart>
@@ -67,7 +70,7 @@ export function ReplyCard({ entry, onReplay, onConfirm, onCancel }: { entry: Ass
         {entry.chart && entry.chart.data.length > 0 && <MiniChart chart={entry.chart} />}
 
         {entry.records.length > 0 && (
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {entry.records.map((r, i) => {
               const body = (
                 <>

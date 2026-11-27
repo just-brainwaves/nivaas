@@ -43,7 +43,7 @@ export function LoginView() {
   }
 
   return (
-    <div className="relative grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
+    <div className="relative grid min-h-dvh grid-cols-1 lg:grid-cols-[1.15fr_1fr]">
       <Aurora />
       <section className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
         <Logo />

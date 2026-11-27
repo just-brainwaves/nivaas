@@ -60,7 +60,7 @@ export function ContactHeader({ contact: c, onAction }: { contact: Contact; onAc
           {c.email ? <Action icon={<Mail className="h-4 w-4" />} href={`mailto:${c.email}`}>Email</Action> : <Action icon={<Phone className="h-4 w-4" />} href={`https://wa.me/91${c.whatsapp || c.phone}`}>Open chat</Action>}
         </div>
       </div>
-      <div className="relative mt-5 grid gap-3 border-t border-line/70 pt-4 sm:grid-cols-3">
+      <div className="relative mt-5 grid grid-cols-1 gap-3 border-t border-line/70 pt-4 sm:grid-cols-3">
         <div>
           <p className="mb-1 text-[11px] font-semibold text-muted">Owner</p>
           {canAssign ? (

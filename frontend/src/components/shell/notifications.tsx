@@ -28,7 +28,7 @@ export function Notifications() {
   }, [])
 
   return (
-    <div className="relative" ref={box}>
+    <div className="sm:relative" ref={box}>
       <button onClick={() => setOpen((v) => !v)} className="glass relative grid h-10 w-10 place-items-center rounded-xl" aria-label="Notifications">
         <Bell className="h-[18px] w-[18px] text-ink-soft" />
         {!!data?.unread && (
@@ -43,7 +43,7 @@ export function Notifications() {
             initial={{ opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            className="glass-strong absolute right-0 z-50 mt-2 w-[min(360px,calc(100vw-24px))] origin-top-right overflow-hidden rounded-2xl shadow-2xl"
+            className="absolute inset-x-3 top-full z-50 origin-top overflow-hidden rounded-2xl border border-line/80 bg-white shadow-2xl sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[360px] sm:origin-top-right"
           >
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <p className="text-sm font-semibold">Notifications</p>
@@ -51,7 +51,7 @@ export function Notifications() {
                 <CheckCheck className="h-3.5 w-3.5" /> Mark all read
               </button>
             </div>
-            <ul className="max-h-[60vh] overflow-y-auto">
+            <ul className="max-h-[min(60vh,520px)] divide-y divide-line/50 overflow-y-auto overscroll-contain">
               {data?.items.length ? (
                 data.items.map((n) => (
                   <li key={n.id}>

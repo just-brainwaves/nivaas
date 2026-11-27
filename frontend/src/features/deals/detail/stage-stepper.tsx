@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react"
 import { Check } from "lucide-react"
+import { useEffect, useRef } from "react"
 import { DEAL_STAGES } from "@/lib/labels"
 import { cn } from "@/lib/cn"
 
@@ -9,13 +10,20 @@ const FLOW = ["interested", "shared", "visited", "negotiation", "token", "booked
 
 export function StageStepper({ stage, onChange, disabled }: { stage: string; onChange: (stage: string) => void; disabled?: boolean }) {
   const current = FLOW.indexOf(stage)
+  const list = useRef<HTMLOListElement>(null)
+  // On a phone only a few stages fit, so bring the current one into view
+  useEffect(() => {
+    const box = list.current
+    const item = box?.querySelector<HTMLElement>("[data-active]")
+    if (box && item) box.scrollTo({ left: item.offsetLeft - box.clientWidth / 2 + item.clientWidth / 2, behavior: "smooth" })
+  }, [stage])
   return (
-    <ol className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+    <ol ref={list} className="no-scrollbar relative flex items-center gap-1 overflow-x-auto">
       {FLOW.map((s, i) => {
         const done = current >= i && stage !== "lost"
         const active = s === stage
         return (
-          <li key={s} className="flex shrink-0 items-center gap-1">
+          <li key={s} data-active={active || undefined} className="flex shrink-0 items-center gap-1">
             <button
               disabled={disabled}
               onClick={() => onChange(s)}

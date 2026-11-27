@@ -26,15 +26,24 @@ function WeightBar({ settings }: { settings: MatchingSettings }) {
         <p className="text-sm font-semibold">How a score is built</p>
         <p className="text-xs text-muted">Budget may stretch {settings.budget_flex_pct}% · nearby areas earn {settings.nearby_credit}% of location credit · must haves are never overridden</p>
       </div>
-      <div className="flex h-9 overflow-hidden rounded-xl">
+      <div className="flex h-3 overflow-hidden rounded-full lg:h-9 lg:rounded-xl">
         {entries.map(([key, value], i) => (
           <motion.div key={key} initial={{ width: 0 }} animate={{ width: `${(value / total) * 100}%` }} transition={{ delay: i * 0.08, duration: 0.7 }}
-            className="flex items-center justify-center border-r-2 border-white text-[11px] font-semibold whitespace-nowrap last:border-0"
+            className="flex items-center justify-center overflow-hidden border-r-2 border-white text-[11px] font-semibold whitespace-nowrap last:border-0"
             style={{ background: WEIGHT_COLORS[i], color: i < 3 ? "#fff" : "#3d2fb2" }}>
-            {WEIGHT_LABELS[key]} {Math.round((value / total) * 100)}%
+            <span className="hidden truncate px-1 lg:inline">{WEIGHT_LABELS[key]} {Math.round((value / total) * 100)}%</span>
           </motion.div>
         ))}
       </div>
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3 lg:hidden">
+        {entries.map(([key, value], i) => (
+          <li key={key} className="flex items-center gap-2 text-xs text-ink-soft">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-iris-200" style={{ background: WEIGHT_COLORS[i] }} />
+            <span className="truncate">{WEIGHT_LABELS[key]}</span>
+            <span className="ml-auto font-semibold tabular text-ink">{Math.round((value / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

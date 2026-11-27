@@ -4,14 +4,14 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; permission?: string }
+export type NavItem = { href: string; label: string; short?: string; icon: LucideIcon; permission?: string }
 export type NavGroup = { title: string; items: NavItem[] }
 
 export const NAV: NavGroup[] = [
   {
     title: "Overview",
     items: [
-      { href: "/", label: "Dashboard", icon: Home },
+      { href: "/", label: "Dashboard", short: "Home", icon: Home },
       { href: "/analytics", label: "Analytics", icon: BarChart3, permission: "reports.view" },
       { href: "/assistant", label: "AI Assistant", icon: Sparkles, permission: "assistant.use" },
     ],

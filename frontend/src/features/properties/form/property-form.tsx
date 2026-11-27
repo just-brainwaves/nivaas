@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/cn"
 import { AlertTriangle, Building2, Camera, IndianRupee, MapPin, Ruler, Sparkles } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
@@ -161,9 +162,9 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
         </div>
       )}
 
-      <div className="sticky bottom-24 z-10 flex justify-end gap-2 lg:bottom-4">
-        <div className="glass-strong flex gap-2 rounded-2xl p-2 shadow-[var(--shadow-lift)]">
-          <Button type="submit" size="lg" loading={saving} icon={<Sparkles className="h-4 w-4" />}>
+      <div className={cn("sticky z-10 flex justify-end gap-2", initial ? "bottom-0" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] lg:bottom-4")}>
+        <div className="glass-strong flex w-full gap-2 rounded-2xl p-2 shadow-[var(--shadow-lift)] sm:w-auto">
+          <Button type="submit" size="lg" className="w-full sm:w-auto" loading={saving} icon={<Sparkles className="h-4 w-4" />}>
             {initial ? "Save changes" : "Save and find buyers"}
           </Button>
         </div>

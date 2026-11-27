@@ -66,19 +66,19 @@ export function PropertyDetailView({ id }: { id: number }) {
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 p-4 md:px-7">
+          <div className="grid grid-cols-2 gap-2 p-4 md:flex md:flex-wrap md:items-center md:px-7">
+            <Button className="col-span-2 md:order-last md:ml-auto" icon={<CalendarPlus className="h-4 w-4" />} onClick={() => setVisit(true)}>Plan site visit</Button>
             {canEdit && (
               <>
                 <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(true)}>Edit</Button>
-                <div className="w-44">
+                <div className="md:w-44">
                   <Select value={p.status} onChange={(e) => status.mutate({ status: e.target.value })} aria-label="Change status">
                     {Object.entries(PROPERTY_STATUS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
                   </Select>
                 </div>
-                <Button variant="ghost" icon={<CheckCircle2 className="h-4 w-4" />} onClick={() => reconfirm.mutate(undefined)}>Reconfirm availability</Button>
+                <Button variant="secondary" className="col-span-2 md:col-auto" icon={<CheckCircle2 className="h-4 w-4" />} onClick={() => reconfirm.mutate(undefined)}>Reconfirm availability</Button>
               </>
             )}
-            <Button className="md:ml-auto" icon={<CalendarPlus className="h-4 w-4" />} onClick={() => setVisit(true)}>Plan site visit</Button>
           </div>
         </section>
       </Reveal>

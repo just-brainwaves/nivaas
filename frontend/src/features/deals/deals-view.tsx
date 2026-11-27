@@ -66,12 +66,12 @@ export function DealsView() {
       ) : !data ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-96" />)}</div>
       ) : view === "open" ? (
-        <div className="no-scrollbar -mx-4 flex snap-x items-start gap-4 overflow-x-auto px-4 pb-4 md:-mx-8 md:px-8">
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4 md:snap-none md:gap-4 md:-mx-8 md:px-8">
           {OPEN.map((stage) => {
             const items = data.filter((d) => d.stage === stage)
             const meta = DEAL_STAGES[stage]
             return (
-              <section key={stage} className="glass flex max-h-[calc(100dvh-240px)] min-h-72 w-[290px] shrink-0 snap-start flex-col rounded-[var(--radius-card)] p-3">
+              <section key={stage} className="glass flex max-h-[calc(100dvh-240px)] min-h-72 w-[calc(100vw-56px)] shrink-0 snap-start sm:w-[290px] flex-col rounded-[var(--radius-card)] p-3">
                 <header className="mb-3 flex items-center gap-2 px-1">
                   <span className={cn("h-2 w-2 rounded-full", toneDots[meta.tone])} />
                   <h3 className="text-[13px] font-semibold">{meta.label}</h3>
