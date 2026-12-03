@@ -7,8 +7,10 @@ import { ChartTooltip, Legend } from "@/components/charts/parts"
 import { AXIS, GRID, SERIES } from "@/components/charts/theme"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader } from "@/components/ui/card"
+import { EditButton } from "@/components/ui/edit-button"
 import { Input } from "@/components/ui/field"
 import { Segmented } from "@/components/ui/segmented"
+import { useCan } from "@/features/auth/store"
 import { useApi, useWrite } from "@/lib/api/hooks"
 import { inr, shortDay } from "@/lib/format"
 import type { Offer } from "@/types/api"
@@ -31,7 +33,17 @@ export function Negotiation({ dealId, asking }: { dealId: number; asking: number
   const { data = [] } = useApi<Offer[]>(["deals", dealId, "offers"], `/deals/${dealId}/offers`)
   const [party, setParty] = useState<"buyer" | "seller">("buyer")
   const [amount, setAmount] = useState("")
-  const add = useWrite({ path: `/deals/${dealId}/offers`, invalidate: ["deals", "timeline"], success: "Offer recorded" })
+  const canEdit = useCan("deals.edit")
+  const [note, setNote] = useState("")
+  const [editing, setEditing] = useState<number | null>(null)
+  const save = useWrite<Record<string, unknown>>({
+    method: editing ? "PATCH" : "POST",
+    path: `/deals/${dealId}/offers${editing ? `/${editing}` : ""}`,
+    invalidate: ["deals", "timeline"],
+    success: editing ? "Offer updated" : "Offer recorded",
+  })
+  const reset = () => { setEditing(null); setAmount(""); setNote("") }
+  const edit = (o: Offer) => { setEditing(o.id); setParty(o.party); setAmount(String(o.amount)); setNote(o.note) }
 
   const series = buildSeries(data)
   const last = series[series.length - 1]
@@ -58,11 +70,24 @@ export function Negotiation({ dealId, asking }: { dealId: number; asking: number
           </div>
         </div>
       )}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      {data.length > 0 && (
+        <ul className="mt-4 max-h-56 space-y-1.5 overflow-y-auto">
+          {[...data].reverse().map((o) => (
+            <li key={o.id} className="flex items-center gap-2 rounded-xl bg-white/60 px-3 py-1.5 text-xs ring-1 ring-line/60">
+              <span className="min-w-0 flex-1 truncate"><span className="font-semibold capitalize">{o.party}</span> · {shortDay(o.at)}{o.note && ` · ${o.note}`}</span>
+              <span className="font-semibold tabular">{inr(o.amount)}</span>
+              {canEdit && <EditButton label="Edit offer" onClick={() => edit(o)} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canEdit && <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Segmented size="sm" className="shrink-0 self-start" value={party} onChange={setParty} options={[{ value: "buyer", label: "Buyer" }, { value: "seller", label: "Seller" }]} />
         <Input type="number" placeholder="Offer amount in ₹" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <Button loading={add.isPending} disabled={!amount} onClick={async () => { await add.mutateAsync({ party, amount: Number(amount) }); setAmount("") }}>Record</Button>
-      </div>
+        <Input aria-label="Offer note" placeholder="Note (optional)" maxLength={240} value={note} onChange={(e) => setNote(e.target.value)} />
+        {editing && <Button variant="ghost" onClick={reset}>Cancel</Button>}
+        <Button loading={save.isPending} disabled={!amount} onClick={() => save.mutate({ party, amount: Number(amount), note }, { onSuccess: reset })}>{editing ? "Save" : "Record"}</Button>
+      </div>}
     </Card>
   )
 }

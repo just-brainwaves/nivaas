@@ -6,12 +6,12 @@ from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import current_user
 from app.core.errors import bad_request, forbidden
-from app.core.lookup import get_or_404
+from app.core.lookup import get_or_404, reject_nulls
 from app.core.scope import apply_scope, can_touch
-from app.models.contact import Contact
+from app.models.contact import Contact, Requirement
 from app.models.pipeline import LEAD_STAGES, Activity, Lead
 from app.models.user import User
-from app.schemas.pipeline import ActivityIn, ActivityOut, LeadIn, LeadOut, LeadPatch
+from app.schemas.pipeline import ActivityIn, ActivityOut, ActivityPatch, LeadIn, LeadOut, LeadPatch
 from app.services import audit, notify, timeline
 from app.api.routes.contacts import visible
 
@@ -28,7 +28,7 @@ def _lead(db: Session, user: User, lead_id: int) -> Lead:
 @router.get("/leads", response_model=list[LeadOut])
 def list_leads(
     stage: str | None = None, priority: str | None = None, source: str | None = None,
-    assigned_to_id: int | None = None, q: str | None = None,
+    assigned_to_id: int | None = None, contact_id: int | None = None, q: str | None = None,
     db: Session = Depends(get_db), user: User = Depends(current_user),
 ):
     query = apply_scope(select(Lead).join(Contact), Lead.assigned_to_id, db, user)
@@ -40,6 +40,8 @@ def list_leads(
         query = query.where(Lead.source == source)
     if assigned_to_id:
         query = query.where(Lead.assigned_to_id == assigned_to_id)
+    if contact_id:
+        query = query.where(Lead.contact_id == contact_id)
     if q:
         like = f"%{q.lower()}%"
         query = query.where(or_(func.lower(Contact.name).like(like), Contact.phone.like(like)))
@@ -63,15 +65,22 @@ def create_lead(body: LeadIn, db: Session = Depends(get_db), user: User = Depend
 def update_lead(lead_id: int, body: LeadPatch, db: Session = Depends(get_db), user: User = Depends(current_user)):
     lead = _lead(db, user, lead_id)
     changes = body.model_dump(exclude_unset=True)
+    reject_nulls(Lead, changes)
+    if changes.get("requirement_id"):
+        requirement = get_or_404(db, Requirement, changes["requirement_id"], "Requirement")
+        if requirement.contact_id != lead.contact_id:
+            raise bad_request("That requirement belongs to another customer")
 
-    if "stage" in changes:
+    if changes.get("stage", lead.stage) != lead.stage:
         stage = changes["stage"]
         if stage not in LEAD_STAGES:
             raise bad_request("Unknown stage")
         if stage == "lost" and not (changes.get("lost_reason") or lead.lost_reason):
             raise bad_request("Please give a reason before marking a lead as lost")
-        if stage != lead.stage:
-            timeline.log(db, user, "stage", f"Lead moved from {lead.stage} to {stage}", lead.contact_id, lead.id)
+        timeline.log(db, user, "stage", f"Lead moved from {lead.stage} to {stage}", lead.contact_id, lead.id)
+        lead.converted_at = None
+        if stage != "lost":
+            lead.lost_reason = ""
         if stage == "converted":
             lead.converted_at = now()
             lead.contact.status = "converted"
@@ -116,6 +125,26 @@ def add_activity(body: ActivityIn, db: Session = Depends(get_db), user: User = D
     entry = timeline.log(db, user, body.kind, body.summary, body.contact_id, body.lead_id, body.property_id)
     if body.kind in ("call", "whatsapp", "meeting"):
         timeline.advance(db, user, body.contact_id, "contacted")
+    db.commit()
+    db.refresh(entry)
+    return entry
+
+
+@router.patch("/activities/{activity_id}", response_model=ActivityOut)
+def update_activity(activity_id: int, body: ActivityPatch, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Fix a note you wrote. Managers can correct their team. System entries stay as they are."""
+    entry = get_or_404(db, Activity, activity_id, "Timeline entry")
+    if entry.contact_id:
+        visible(db, user, entry.contact_id)
+    if entry.user_id != user.id and not (user.can("leads.assign") and can_touch(db, user, entry.user_id)):
+        raise forbidden("Only the person who wrote this or their manager can edit it")
+    if entry.kind not in ("call", "meeting", "note"):
+        raise bad_request("Automatic timeline entries cannot be edited")
+    changes = body.model_dump(exclude_unset=True)
+    reject_nulls(Activity, changes)
+    for key, value in changes.items():
+        setattr(entry, key, value)
+    audit.record(db, user, "update", "activity", entry.id, **changes)
     db.commit()
     db.refresh(entry)
     return entry

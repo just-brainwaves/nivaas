@@ -49,6 +49,9 @@ class VisitIn(BaseModel):
 
 class VisitPatch(BaseModel):
     status: str | None = None
+    property_id: int | None = None
+    user_id: int | None = None
+    meeting_point: str | None = None
     scheduled_at: datetime | None = None
     interest: int | None = Field(default=None, ge=1, le=5)
     feedback: str | None = None
@@ -96,11 +99,17 @@ class DealIn(BaseModel):
 
 class DealPatch(BaseModel):
     stage: str | None = None
+    buyer_id: int | None = None
+    property_id: int | None = None
+    seller_id: int | None = None
+    partner_id: int | None = None
+    user_id: int | None = None
+    asking_price: float | None = Field(default=None, ge=0)
     final_amount: float | None = None
     token_amount: float | None = None
     booking_amount: float | None = None
     expected_close: date | None = None
-    brokerage_mode: str | None = None
+    brokerage_mode: str | None = Field(default=None, pattern="^(percent|fixed)$")
     brokerage_value: float | None = None
     partner_share_pct: float | None = None
     incentive_pct: float | None = None
@@ -112,6 +121,12 @@ class OfferIn(BaseModel):
     party: str = Field(pattern="^(buyer|seller)$")
     amount: float = Field(gt=0)
     note: str = ""
+
+
+class OfferPatch(BaseModel):
+    party: str | None = Field(default=None, pattern="^(buyer|seller)$")
+    amount: float | None = Field(default=None, gt=0)
+    note: str | None = None
 
 
 class OfferOut(Schema):
@@ -128,6 +143,14 @@ class PaymentIn(BaseModel):
     received_on: date
     mode: str = "bank"
     reference: str = ""
+
+
+class PaymentPatch(BaseModel):
+    kind: str | None = Field(default=None, pattern="^(brokerage|partner|incentive)$")
+    amount: float | None = Field(default=None, gt=0)
+    received_on: date | None = None
+    mode: str | None = None
+    reference: str | None = None
 
 
 class PaymentOut(Schema):

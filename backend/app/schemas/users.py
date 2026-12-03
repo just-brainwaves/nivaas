@@ -45,7 +45,8 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    email: str | None = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     phone: str | None = None
     title: str | None = None
     role_key: str | None = None
@@ -54,6 +55,17 @@ class UserUpdate(BaseModel):
     monthly_target: int | None = None
     is_active: bool | None = None
     password: str | None = Field(default=None, min_length=6)
+
+
+class ProfileUpdate(BaseModel):
+    """What anyone may change about themselves. Role, target and manager stay with the owner."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    phone: str | None = Field(default=None, max_length=20)
+    title: str | None = Field(default=None, max_length=80)
+    accent: str | None = Field(default=None, pattern="^#[0-9a-fA-F]{6}$")
+    current_password: str | None = None
+    new_password: str | None = Field(default=None, min_length=6)
 
 
 class LoginIn(BaseModel):
@@ -65,6 +77,7 @@ class MeOut(Schema):
     id: int
     name: str
     email: str
+    phone: str = ""
     title: str
     accent: str
     role: RoleOut

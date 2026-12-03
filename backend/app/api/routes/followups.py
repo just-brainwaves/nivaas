@@ -8,8 +8,8 @@ from app.core.clock import day_bounds, now, today
 from app.core.database import get_db
 from app.core.deps import current_user
 from app.core.errors import forbidden
-from app.core.lookup import get_or_404
-from app.core.scope import apply_scope, can_touch
+from app.core.lookup import get_or_404, reject_nulls
+from app.core.scope import apply_scope, can_touch, check_assignee
 from app.models.pipeline import FollowUp, Lead
 from app.models.user import User
 from app.schemas.pipeline import FollowUpIn, FollowUpOut, FollowUpPatch
@@ -89,9 +89,14 @@ def update_followup(followup_id: int, body: FollowUpPatch, db: Session = Depends
     if not can_touch(db, user, item.user_id):
         raise forbidden()
     changes = body.model_dump(exclude_unset=True)
+    reject_nulls(FollowUp, changes)
+    check_assignee(db, user, changes.get("user_id"), item.user_id)
+    newly_done = changes.get("status") == "done" and item.status != "done"
     for key, value in changes.items():
         setattr(item, key, value)
-    if changes.get("status") == "done":
+    if item.status != "done":
+        item.completed_at = None
+    if newly_done:
         item.completed_at = now()
         timeline.log(db, user, item.channel, item.outcome or f"Follow up by {item.channel} completed", item.contact_id, item.lead_id)
         timeline.advance(db, user, item.contact_id, "contacted")

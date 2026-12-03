@@ -8,8 +8,8 @@ from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import current_user
 from app.core.errors import bad_request, forbidden
-from app.core.lookup import get_or_404
-from app.core.scope import apply_scope, can_touch
+from app.core.lookup import get_or_404, reject_nulls
+from app.core.scope import apply_scope, can_touch, check_assignee
 from app.models.pipeline import FollowUp
 from app.models.property import Property
 from app.models.user import User
@@ -75,9 +75,21 @@ def update_visit(visit_id: int, body: VisitPatch, db: Session = Depends(get_db),
     followup_at = changes.pop("followup_at", None)
     if "status" in changes and changes["status"] not in VISIT_STATUSES:
         raise bad_request("Unknown visit status")
+    reject_nulls(SiteVisit, changes)
+    check_assignee(db, user, changes.get("user_id"), visit.user_id)
+    if "property_id" in changes:
+        get_or_404(db, Property, changes["property_id"], "Property")
+    status = changes.get("status") if changes.get("status") != visit.status else None
+    moved = changes.get("scheduled_at", visit.scheduled_at) != visit.scheduled_at
+    handed_over = changes.get("user_id", visit.user_id) != visit.user_id
     for key, value in changes.items():
         setattr(visit, key, value)
-    status = changes.get("status")
+    db.flush()
+    db.refresh(visit)
+    if moved:
+        timeline.log(db, user, "visit", f"Site visit at {visit.property.title} moved to {visit.scheduled_at:%d %b %H:%M}", visit.contact_id, property_id=visit.property_id)
+    if handed_over and visit.user_id != user.id:
+        notify.push(db, visit.user_id, f"Site visit with {visit.contact.name}", f"{visit.property.title} at {visit.scheduled_at:%d %b %H:%M}", "/visits", "visit")
     if status == "completed":
         note = f"Visit done at {visit.property.title}"
         if visit.interest:

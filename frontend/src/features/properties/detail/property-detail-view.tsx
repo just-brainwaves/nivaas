@@ -146,7 +146,7 @@ export function PropertyDetailView({ id }: { id: number }) {
             <Reveal delay={0.15}>
               <Card>
                 <CardHeader title="Owner" icon={<UserRound className="h-4 w-4" />} />
-                <Link href={`/sellers?focus=${p.owner.id}`} className="flex items-center gap-3">
+                <Link href={`/contacts/${p.owner.id}`} className="flex items-center gap-3">
                   <Avatar name={p.owner.name} size={40} />
                   <div>
                     <p className="text-sm font-semibold">{p.owner.name}</p>

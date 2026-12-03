@@ -6,7 +6,9 @@ import { Suspense, use, useEffect, type ReactNode } from "react"
 import { browser } from "react-dom"
 import { LogoMark } from "@/components/brand/logo"
 import { useAuth } from "@/features/auth/store"
+import { get } from "@/lib/api/client"
 import { useOutboxSync } from "@/lib/offline/use-network"
+import type { Me } from "@/types/api"
 import { Aurora } from "./aurora"
 import { MobileNav } from "./mobile-nav"
 import { Sidebar } from "./sidebar"
@@ -37,6 +39,12 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!token) router.replace("/login")
   }, [token, router])
+
+  // Roles can change after sign in, so refresh what this person may do each time the app opens
+  useEffect(() => {
+    if (!token) return
+    get<Me>("/auth/me").then((user) => { if (useAuth.getState().token === token) useAuth.getState().setUser(user) }).catch(() => {})
+  }, [token])
 
   if (!token) return <Splash />
 

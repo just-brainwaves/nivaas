@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import current_user, require
 from app.core.errors import bad_request, conflict, not_found
-from app.core.lookup import get_or_404
+from app.core.lookup import get_or_404, reject_nulls
 from app.core.permissions import PERMISSIONS
 from app.core.security import hash_password
 from app.models.user import Role, User
@@ -48,10 +48,15 @@ def create_user(body: UserCreate, db: Session = Depends(get_db), actor: User = D
 def update_user(user_id: int, body: UserUpdate, db: Session = Depends(get_db), actor: User = Depends(require("team.manage"))):
     user = get_or_404(db, User, user_id, "Employee")
     changes = body.model_dump(exclude_unset=True)
-    if "role_key" in changes:
+    reject_nulls(User, changes)
+    if "email" in changes and db.scalar(select(User).where(func.lower(User.email) == changes["email"].lower(), User.id != user.id)):
+        raise conflict("An employee with this email already exists")
+    if changes.get("role_key"):
         user.role_id = _role(db, changes.pop("role_key")).id
-    if "password" in changes:
-        user.password_hash = hash_password(changes.pop("password"))
+    changes.pop("role_key", None)
+    if changes.get("password"):
+        user.password_hash = hash_password(changes["password"])
+    changes.pop("password", None)
     if changes.get("is_active") is False and user.id == actor.id:
         raise bad_request("You cannot deactivate your own account")
     for key, value in changes.items():

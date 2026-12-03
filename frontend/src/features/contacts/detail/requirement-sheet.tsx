@@ -22,7 +22,7 @@ const MUST = [
   { key: "parking", label: "Parking" },
 ]
 
-const empty = { label: "", category_id: "", transaction: "sale", budget_min: "", budget_max: "", locality_ids: [] as number[], bhk_min: "", bhk_max: "", area_min: "", area_max: "", furnishing: "any", parking_required: false, floor_pref: "any", amenities: [] as string[], must_have: ["transaction", "budget"], timeline: "3_months", payment_mode: "loan", notes: "" }
+const empty = { label: "", category_id: "", transaction: "sale", budget_min: "", budget_max: "", locality_ids: [] as number[], bhk_min: "", bhk_max: "", area_min: "", area_max: "", furnishing: "any", parking_required: false, floor_pref: "any", amenities: [] as string[], must_have: ["transaction", "budget"], timeline: "3_months", payment_mode: "loan", notes: "", is_active: true }
 
 type Draft = typeof empty
 
@@ -100,6 +100,7 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
         <Field label="Amenities they care about"><PickChips options={AMENITIES} value={d.amenities} onChange={(amenities) => setD((x) => ({ ...x, amenities }))} /></Field>
         <Field label="Must haves"><PickChips options={MUST.map((m) => m.label)} value={MUST.filter((m) => d.must_have.includes(m.key)).map((m) => m.label)} onChange={(labels) => setD((x) => ({ ...x, must_have: MUST.filter((m) => labels.includes(m.label)).map((m) => m.key) }))} /></Field>
         <Toggle checked={d.parking_required} onChange={(v) => setD((x) => ({ ...x, parking_required: v }))} label="Needs parking" />
+        {initial && <Toggle checked={d.is_active} onChange={(v) => setD((x) => ({ ...x, is_active: v }))} label="Still looking (off stops matching)" />}
         <Grid cols={2}>
           <Field label="Timeline"><Select value={d.timeline} onChange={set("timeline")}><option value="immediate">Immediately</option><option value="1_month">Within a month</option><option value="3_months">Within 3 months</option><option value="6_months">Within 6 months</option></Select></Field>
           <Field label="Payment"><Select value={d.payment_mode} onChange={set("payment_mode")}><option value="loan">Home loan</option><option value="self">Self funded</option></Select></Field>

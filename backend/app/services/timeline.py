@@ -3,6 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.clock import now
 from app.models.pipeline import LEAD_STAGES, Activity, Lead
 from app.models.user import User
 
@@ -44,4 +45,6 @@ def advance(db: Session, user: User | None, contact_id: int, stage: str) -> None
     if LEAD_STAGES.index(stage) > LEAD_STAGES.index(lead.stage):
         old = lead.stage
         lead.stage = stage
+        if stage == "converted":
+            lead.converted_at = now()
         log(db, user, "stage", f"Lead moved from {old} to {stage}", contact_id, lead.id)

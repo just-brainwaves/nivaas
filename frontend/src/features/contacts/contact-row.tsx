@@ -5,16 +5,17 @@ import { motion } from "motion/react"
 import { Building2, ChevronRight, ListChecks, Phone } from "lucide-react"
 import { Avatar } from "@/components/ui/avatar"
 import { Badge, MetaBadge } from "@/components/ui/badge"
+import { EditButton } from "@/components/ui/edit-button"
 import { PRIORITY, SOURCES, label } from "@/lib/labels"
 import { ago, plural } from "@/lib/format"
 import type { Contact } from "@/types/api"
 
 const STATUS_TONE = { new: "sky", active: "iris", converted: "mint", lost: "rose", inactive: "slate" } as const
 
-export function ContactRow({ contact: c, index }: { contact: Contact; index: number }) {
+export function ContactRow({ contact: c, index, onEdit }: { contact: Contact; index: number; onEdit?: (c: Contact) => void }) {
   return (
-    <motion.li initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 14) * 0.025 }}>
-      <Link href={`/contacts/${c.id}`} className="group flex items-center gap-3 rounded-2xl px-3 py-3 transition hover:bg-white/80 md:px-4">
+    <motion.li initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 14) * 0.025 }} className="flex items-center">
+      <Link href={`/contacts/${c.id}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-3 transition hover:bg-white/80 md:px-4">
         <Avatar name={c.name} size={42} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -39,6 +40,7 @@ export function ContactRow({ contact: c, index }: { contact: Contact; index: num
         </div>
         <ChevronRight className="h-4 w-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" />
       </Link>
+      {onEdit && <EditButton label={`Edit ${c.name}`} onClick={() => onEdit(c)} className="mr-1" />}
     </motion.li>
   )
 }

@@ -6,7 +6,7 @@ from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import require
 from app.core.errors import conflict
-from app.core.lookup import get_or_404
+from app.core.lookup import get_or_404, validate_partial
 from app.models.location import Locality
 from app.models.matching import PropertyMatch
 from app.models.property import Property, PropertyHistory
@@ -124,7 +124,7 @@ def create_property(body: PropertyIn, force: bool = False, db: Session = Depends
 @router.patch("/{property_id}", response_model=PropertyOut)
 def update_property(property_id: int, body: dict, db: Session = Depends(get_db), user: User = Depends(editor)):
     prop = get_or_404(db, Property, property_id, "Property")
-    applied = svc.apply_update(db, prop, body, user)
+    applied = svc.apply_update(db, prop, validate_partial(PropertyIn, body), user)
     if applied:
         db.flush()
         if svc.MATCH_FIELDS & applied.keys():

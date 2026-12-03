@@ -6,18 +6,31 @@ import { toast } from "sonner"
 import { MetaBadge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, Input, Select, Textarea } from "@/components/ui/field"
+import { Segmented } from "@/components/ui/segmented"
 import { Sheet, SheetActions } from "@/components/ui/sheet"
 import { useWrite } from "@/lib/api/hooks"
 import { VISIT_STATUS } from "@/lib/labels"
 import { cn } from "@/lib/cn"
 import { when } from "@/lib/format"
 import type { Visit } from "@/types/api"
+import { ScheduleForm } from "./schedule-sheet"
 
-export function OutcomeSheet({ visit, onClose }: { visit: Visit | null; onClose: () => void }) {
+/** One visit, two things to change: how it went, and the plan itself. */
+export function VisitSheet({ visit, onClose }: { visit: Visit | null; onClose: () => void }) {
   return (
     <Sheet open={!!visit} onClose={onClose} title={visit ? `${visit.contact.name} at ${visit.property.title}` : ""} description={visit ? `${when(visit.scheduled_at)} · with ${visit.user.name}` : ""}>
-      {visit && <OutcomeForm visit={visit} onClose={onClose} />}
+      {visit && <VisitTabs visit={visit} onClose={onClose} />}
     </Sheet>
+  )
+}
+
+function VisitTabs({ visit, onClose }: { visit: Visit; onClose: () => void }) {
+  const [tab, setTab] = useState<"outcome" | "plan">("outcome")
+  return (
+    <>
+      <Segmented className="mb-5" size="sm" value={tab} onChange={setTab} options={[{ value: "outcome", label: "Outcome" }, { value: "plan", label: "Edit plan" }]} />
+      {tab === "outcome" ? <OutcomeForm visit={visit} onClose={onClose} /> : <ScheduleForm initial={visit} onClose={onClose} />}
+    </>
   )
 }
 
@@ -66,7 +79,7 @@ function OutcomeForm({ visit, onClose }: { visit: Visit; onClose: () => void }) 
         <Field label="Follow up on" hint="Creates a follow up automatically"><Input type="datetime-local" value={form.followup_at} onChange={(e) => setForm({ ...form, followup_at: e.target.value })} /></Field>
         <SheetActions>
           {!visit.checked_in_at && <Button variant="secondary" icon={<LocateFixed className="h-4 w-4" />} loading={checkIn.isPending} onClick={doCheckIn}>Check in</Button>}
-          <Button loading={save.isPending} onClick={async () => { await save.mutateAsync({ ...form, interest: form.interest || null, followup_at: form.followup_at || null }); onClose() }}>Save outcome</Button>
+          <Button loading={save.isPending} onClick={() => save.mutate({ ...form, interest: form.interest || null, followup_at: form.followup_at || null }, { onSuccess: onClose })}>Save outcome</Button>
         </SheetActions>
       </div>
   )

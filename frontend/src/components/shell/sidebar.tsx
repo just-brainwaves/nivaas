@@ -4,9 +4,11 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion } from "motion/react"
 import { LogOut } from "lucide-react"
+import { useState } from "react"
 import { Logo } from "@/components/brand/logo"
 import { Avatar } from "@/components/ui/avatar"
 import { useAuth } from "@/features/auth/store"
+import { ProfileSheet } from "@/features/auth/profile-sheet"
 import { cn } from "@/lib/cn"
 import { NAV, isActive } from "./nav"
 
@@ -66,6 +68,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   const { user, signOut } = useAuth()
+  const [profile, setProfile] = useState(false)
   return (
     <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col px-4 py-5 lg:flex">
       <div className="glass flex h-full flex-col rounded-[26px] px-3 py-5">
@@ -77,17 +80,20 @@ export function Sidebar() {
         </div>
         {user && (
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/70 p-2.5 ring-1 ring-line/70">
-            <Avatar name={user.name} color={user.accent} size={34} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold">{user.name}</p>
-              <p className="truncate text-[11px] text-muted">{user.role.name}</p>
-            </div>
+            <button type="button" onClick={() => setProfile(true)} title="Edit my profile" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left">
+              <Avatar name={user.name} color={user.accent} size={34} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold">{user.name}</span>
+                <span className="block truncate text-[11px] text-muted">{user.role.name} · Edit</span>
+              </span>
+            </button>
             <button onClick={signOut} className="rounded-lg p-1.5 text-muted transition hover:bg-rose-50 hover:text-rose-600" aria-label="Sign out">
               <LogOut className="h-4 w-4" />
             </button>
           </div>
         )}
       </div>
+      <ProfileSheet open={profile} onClose={() => setProfile(false)} />
     </aside>
   )
 }

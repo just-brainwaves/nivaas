@@ -4,7 +4,7 @@ import { Search, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/cn"
 
-export function SearchBox({ value, onChange, placeholder = "Search", className }: { value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) {
+export function SearchBox({ value, onChange, placeholder = "Search", className, autoFocus }: { autoFocus?: boolean; value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
   if (value !== seen) {
@@ -20,6 +20,7 @@ export function SearchBox({ value, onChange, placeholder = "Search", className }
     <div className={cn("relative", className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
       <input
+        autoFocus={autoFocus}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         placeholder={placeholder}

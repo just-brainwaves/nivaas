@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { CalendarClock, Check, MessageCircle, Phone, Users } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { EditButton } from "@/components/ui/edit-button"
 import { Empty, ErrorState, Skeleton } from "@/components/ui/feedback"
 import { Input } from "@/components/ui/field"
 import { PageHeader } from "@/components/ui/page-header"
@@ -14,11 +15,12 @@ import { useApi, useWrite } from "@/lib/api/hooks"
 import { cn } from "@/lib/cn"
 import { when } from "@/lib/format"
 import type { FollowUp } from "@/types/api"
+import { FollowUpSheet } from "./followup-sheet"
 
 type Bucket = "overdue" | "today" | "upcoming" | "done"
 const CHANNEL = { call: Phone, whatsapp: MessageCircle, meeting: Users } as Record<string, typeof Phone>
 
-function Row({ item, bucket }: { item: FollowUp; bucket: Bucket }) {
+function Row({ item, bucket, onEdit }: { item: FollowUp; bucket: Bucket; onEdit: (f: FollowUp) => void }) {
   const [open, setOpen] = useState(false)
   const [outcome, setOutcome] = useState("")
   const done = useWrite<{ status: string; outcome: string }>({ method: "PATCH", path: `/followups/${item.id}`, invalidate: ["followups", "dashboard", "timeline", "leads"], success: "Marked done" })
@@ -39,6 +41,7 @@ function Row({ item, bucket }: { item: FollowUp; bucket: Bucket }) {
           <p className="text-[11px] text-muted">{item.user.name}</p>
         </div>
         <a href={`tel:${item.contact.phone}`} className="hidden rounded-xl p-2 text-muted hover:bg-ink/5 hover:text-ink md:block" aria-label="Call"><Phone className="h-4 w-4" /></a>
+        <EditButton label={`Edit follow up with ${item.contact.name}`} onClick={() => onEdit(item)} />
         {bucket !== "done" && <Button size="sm" variant="success" icon={<Check className="h-3.5 w-3.5" />} onClick={() => setOpen((v) => !v)}>Done</Button>}
       </div>
       <AnimatePresence>
@@ -57,6 +60,7 @@ function Row({ item, bucket }: { item: FollowUp; bucket: Bucket }) {
 
 export function FollowUpsView() {
   const [bucket, setBucket] = useState<Bucket>("today")
+  const [editing, setEditing] = useState<FollowUp | null>(null)
   const summary = useApi<{ overdue: number; today: number; upcoming: number; done_week: number }>(["followups", "summary"], "/followups/summary")
   const { data, error, refetch } = useApi<FollowUp[]>(["followups", bucket], "/followups", { bucket })
   const s = summary.data
@@ -85,8 +89,9 @@ export function FollowUpsView() {
       ) : data.length === 0 ? (
         <Empty icon={<Check className="h-7 w-7" />} title="All clear" body="Nothing in this list. Nicely done." />
       ) : (
-        <ul className="space-y-2"><AnimatePresence>{data.map((f) => <Row key={f.id} item={f} bucket={bucket} />)}</AnimatePresence></ul>
+        <ul className="space-y-2"><AnimatePresence>{data.map((f) => <Row key={f.id} item={f} bucket={bucket} onEdit={setEditing} />)}</AnimatePresence></ul>
       )}
+      {editing && <FollowUpSheet open onClose={() => setEditing(null)} contactId={editing.contact.id} name={editing.contact.name} initial={editing} />}
     </>
   )
 }

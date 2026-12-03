@@ -17,7 +17,9 @@ class LeadIn(BaseModel):
 
 class LeadPatch(BaseModel):
     stage: str | None = None
-    priority: str | None = None
+    priority: str | None = Field(default=None, pattern="^(hot|warm|cold)$")
+    source: str | None = None
+    requirement_id: int | None = None
     assigned_to_id: int | None = None
     lost_reason: str | None = None
     next_followup_at: datetime | None = None
@@ -45,6 +47,11 @@ class ActivityIn(BaseModel):
     summary: str = Field(min_length=1)
 
 
+class ActivityPatch(BaseModel):
+    kind: str | None = Field(default=None, pattern="^(call|meeting|note)$")
+    summary: str | None = Field(default=None, min_length=1)
+
+
 class ActivityOut(Schema):
     id: int
     contact_id: int | None = None
@@ -69,7 +76,9 @@ class FollowUpPatch(BaseModel):
     status: str | None = Field(default=None, pattern="^(pending|done|missed)$")
     outcome: str | None = None
     due_at: datetime | None = None
+    channel: str | None = None
     note: str | None = None
+    user_id: int | None = None
 
 
 class FollowUpOut(Schema):

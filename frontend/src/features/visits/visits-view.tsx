@@ -18,7 +18,7 @@ import { cn } from "@/lib/cn"
 import { time } from "@/lib/format"
 import { useUrlState } from "@/lib/use-url-state"
 import type { Visit } from "@/types/api"
-import { OutcomeSheet } from "./outcome-sheet"
+import { VisitSheet } from "./outcome-sheet"
 import { ScheduleVisitSheet } from "./schedule-sheet"
 
 export function VisitsView() {
@@ -99,7 +99,7 @@ export function VisitsView() {
           })}
         </div>
       )}
-      <OutcomeSheet visit={selected} onClose={() => setSelected(null)} />
+      <VisitSheet visit={selected} onClose={() => setSelected(null)} />
       <ScheduleVisitSheet open={url.get("new") === "1"} onClose={() => url.set({ new: null })} />
     </>
   )

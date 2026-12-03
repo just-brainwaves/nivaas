@@ -7,6 +7,7 @@ Everyone else sees only what is assigned to them.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.errors import forbidden, not_found
 from app.models.user import User
 
 
@@ -27,3 +28,14 @@ def apply_scope(query, column, db: Session, user: User):
 def can_touch(db: Session, user: User, owner_id: int | None) -> bool:
     ids = visible_user_ids(db, user)
     return ids is None or owner_id in ids
+
+
+def check_assignee(db: Session, user: User, new_id: int | None, current_id: int | None) -> None:
+    """Handing work to someone else needs the assign permission and a real, active person."""
+    if new_id is None or new_id == current_id:
+        return
+    if new_id != user.id and not user.can("leads.assign"):
+        raise forbidden("Only managers can reassign work")
+    target = db.get(User, new_id)
+    if not target or not target.is_active:
+        raise not_found("Employee")

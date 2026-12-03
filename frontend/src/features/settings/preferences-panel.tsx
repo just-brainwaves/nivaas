@@ -1,13 +1,16 @@
 "use client"
 
-import { Building, Mic, MessageCircle, Tags } from "lucide-react"
+import { Building, Mic, MessageCircle, Pencil, Tags } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader } from "@/components/ui/card"
 import { Field, Input, Select, Toggle } from "@/components/ui/field"
 import { useCan } from "@/features/auth/store"
 import { useCategories } from "@/features/masters/hooks"
+import { cn } from "@/lib/cn"
 import { useApi, useWrite } from "@/lib/api/hooks"
+
+const BLANK = { id: 0, name: "", group: "residential", has_bhk: true, is_active: true }
 
 type Prefs = Record<string, string | number | boolean>
 
@@ -26,8 +29,9 @@ export function PreferencesPanel() {
   const whatsapp = useSetting("whatsapp")
   const assistant = useSetting("assistant")
   const { categories } = useCategories()
-  const [category, setCategory] = useState({ name: "", group: "residential" })
-  const addCategory = useWrite({ path: "/categories", invalidate: ["categories"], success: "Category added", queueable: false })
+  const [category, setCategory] = useState(BLANK)
+  const saveCategory = useWrite<Record<string, unknown>>({ method: category.id ? "PUT" : "POST", path: category.id ? `/categories/${category.id}` : "/categories", invalidate: ["categories", "properties"], success: category.id ? "Category updated" : "Category added", queueable: false })
+  const submitCategory = () => saveCategory.mutate({ name: category.name, group: category.group, has_bhk: category.id ? category.has_bhk : category.group === "residential", is_active: category.is_active }, { onSuccess: () => setCategory(BLANK) })
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -57,12 +61,20 @@ export function PreferencesPanel() {
       </Card>
       <Card>
         <CardHeader title="Property categories" icon={<Tags className="h-4 w-4" />} />
-        <div className="mb-4 flex flex-wrap gap-1.5">{categories.map((c) => <span key={c.id} className="rounded-full bg-iris-50 px-3 py-1 text-xs font-semibold text-iris-600">{c.name}</span>)}</div>
+        <div className="mb-4 flex flex-wrap gap-1.5">{categories.map((c) => (
+          <button key={c.id} type="button" disabled={!canEdit} onClick={() => setCategory({ id: c.id, name: c.name, group: c.group, has_bhk: c.has_bhk, is_active: c.is_active })} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition", category.id === c.id ? "bg-iris-500 text-white" : "bg-iris-50 text-iris-600 enabled:hover:bg-iris-100", !c.is_active && "opacity-50")}>
+            {c.name}{canEdit && <Pencil className="h-3 w-3" />}
+          </button>
+        ))}</div>
         {canEdit && (
-          <div className="flex gap-2">
+          <div className="space-y-3">
+          {category.id > 0 && <div className="flex flex-wrap gap-5"><Toggle checked={category.has_bhk} onChange={(has_bhk) => setCategory({ ...category, has_bhk })} label="Has BHK" /><Toggle checked={category.is_active} onChange={(is_active) => setCategory({ ...category, is_active })} label="Active" /></div>}
+          <div className="flex flex-wrap gap-2 sm:flex-nowrap">
             <Input placeholder="New category" value={category.name} onChange={(e) => setCategory({ ...category, name: e.target.value })} />
             <div className="w-40"><Select value={category.group} onChange={(e) => setCategory({ ...category, group: e.target.value })}><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="land">Land</option><option value="industrial">Industrial</option></Select></div>
-            <Button disabled={!category.name} onClick={async () => { await addCategory.mutateAsync({ ...category, has_bhk: category.group === "residential" }); setCategory({ name: "", group: "residential" }) }}>Add</Button>
+            {category.id > 0 && <Button variant="ghost" onClick={() => setCategory(BLANK)}>Cancel</Button>}
+            <Button disabled={category.name.trim().length < 2} loading={saveCategory.isPending} onClick={submitCategory}>{category.id ? "Save" : "Add"}</Button>
+          </div>
           </div>
         )}
       </Card>

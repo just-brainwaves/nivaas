@@ -28,6 +28,8 @@ export function ContactsView({ role }: { role: Role }) {
   const url = useUrlState()
   const [size, setSize] = useState(40)
   const canSeeAll = useCan("contacts.view_all")
+  const canEdit = useCan("contacts.edit")
+  const [editing, setEditing] = useState<Contact | null>(null)
   const { active } = useTeam()
   const adding = url.get("new") === "1"
 
@@ -42,7 +44,7 @@ export function ContactsView({ role }: { role: Role }) {
         title={copy.title}
         accent={copy.accent}
         description={data ? `${data.total} ${role}s. ${copy.description}` : copy.description}
-        actions={<Button icon={<Plus className="h-4 w-4" />} onClick={() => url.set({ new: "1" })}>Add {role}</Button>}
+        actions={canEdit && <Button icon={<Plus className="h-4 w-4" />} onClick={() => url.set({ new: "1" })}>Add {role}</Button>}
       />
 
       <div className="glass mb-5 flex flex-col gap-3 rounded-[var(--radius-card)] p-3 md:p-4 lg:flex-row lg:items-center">
@@ -80,7 +82,7 @@ export function ContactsView({ role }: { role: Role }) {
       ) : (
         <div className="glass rounded-[var(--radius-card)] p-1.5 md:p-2">
           <ul className="divide-y divide-line/50">
-            {data.items.map((c, i) => <ContactRow key={c.id} contact={c} index={i} />)}
+            {data.items.map((c, i) => <ContactRow key={c.id} contact={c} index={i} onEdit={canEdit ? setEditing : undefined} />)}
           </ul>
           {data.total > data.items.length && (
             <div className="flex justify-center p-3">
@@ -90,6 +92,7 @@ export function ContactsView({ role }: { role: Role }) {
         </div>
       )}
 
+      <ContactSheet open={!!editing} role={role} initial={editing ?? undefined} onClose={() => setEditing(null)} />
       <ContactSheet open={adding} role={role} onClose={() => url.set({ new: null })} />
     </>
   )

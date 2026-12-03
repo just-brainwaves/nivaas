@@ -8,6 +8,7 @@ type AuthState = {
   token: string | null
   user: Me | null
   signIn: (token: string, user: Me) => void
+  setUser: (user: Me) => void
   signOut: () => void
   can: (permission: string) => boolean
 }
@@ -18,6 +19,7 @@ export const useAuth = create<AuthState>()(
       token: null,
       user: null,
       signIn: (token, user) => set({ token, user }),
+      setUser: (user) => set({ user }),
       signOut: () => set({ token: null, user: null }),
       can: (permission) => Boolean(get().user?.role.permissions.includes(permission)),
     }),

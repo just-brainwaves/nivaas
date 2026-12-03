@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft, Building2, CircleX, PartyPopper, UserRound } from "lucide-react"
+import { ArrowLeft, Building2, CircleX, PartyPopper, Pencil, UserRound } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Reveal } from "@/components/motion/reveal"
@@ -12,11 +12,13 @@ import { Card, CardHeader } from "@/components/ui/card"
 import { ErrorState, Skeleton } from "@/components/ui/feedback"
 import { Field, Input } from "@/components/ui/field"
 import { Sheet } from "@/components/ui/sheet"
+import { useCan } from "@/features/auth/store"
 import { PropertyCover } from "@/features/properties/cover"
 import { useApi, useWrite } from "@/lib/api/hooks"
 import { DEAL_STAGES } from "@/lib/labels"
 import { day, inr } from "@/lib/format"
 import type { Deal } from "@/types/api"
+import { DealSheet } from "../deal-sheet"
 import { MoneyPanel } from "./money-panel"
 import { Negotiation } from "./negotiation"
 import { StageStepper } from "./stage-stepper"
@@ -24,6 +26,8 @@ import { StageStepper } from "./stage-stepper"
 export function DealDetailView({ id }: { id: number }) {
   const { data: d, error, refetch } = useApi<Deal>(["deals", id], `/deals/${id}`)
   const update = useWrite<Record<string, unknown>>({ method: "PATCH", path: `/deals/${id}`, invalidate: ["deals", "properties", "dashboard", "finance"], success: false })
+  const canEdit = useCan("deals.edit")
+  const [editing, setEditing] = useState(false)
   const [closing, setClosing] = useState(false)
   const [losing, setLosing] = useState(false)
   const [final, setFinal] = useState("")
@@ -50,6 +54,7 @@ export function DealDetailView({ id }: { id: number }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted">{d.code}</span>
                 <MetaBadge map={DEAL_STAGES} value={d.stage} />
+                {canEdit && <Button size="sm" variant="soft" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEditing(true)}>Edit deal</Button>}
               </div>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{d.property.title}</h1>
               <p className="mt-1 text-sm text-muted">Opened {day(d.created_at)}{d.closed_at && ` · closed ${day(d.closed_at)}`}{d.expected_close && !d.closed_at && ` · target ${day(d.expected_close)}`}</p>
@@ -59,9 +64,10 @@ export function DealDetailView({ id }: { id: number }) {
               <p className="text-3xl font-semibold tracking-tight">{inr(d.final_amount ?? d.asking_price)}</p>
             </div>
           </div>
+          {d.notes && <p className="mt-4 rounded-2xl bg-sun-50/80 px-4 py-3 text-sm whitespace-pre-line text-ink-soft">{d.notes}</p>}
           <div className="mt-6 flex flex-col gap-3 border-t border-line/70 pt-5 lg:flex-row lg:items-center">
-            <StageStepper stage={d.stage} onChange={move} disabled={d.stage === "closed" || update.isPending} />
-            {d.stage !== "closed" && d.stage !== "lost" && (
+            <StageStepper stage={d.stage} onChange={move} disabled={!canEdit || d.stage === "closed" || update.isPending} />
+            {canEdit && d.stage !== "closed" && d.stage !== "lost" && (
               <div className="flex gap-2 lg:ml-auto">
                 <Button variant="danger" size="sm" icon={<CircleX className="h-4 w-4" />} onClick={() => setLosing(true)}>Mark lost</Button>
                 <Button variant="success" size="sm" icon={<PartyPopper className="h-4 w-4" />} onClick={() => move("closed")}>Close deal</Button>
@@ -103,6 +109,7 @@ export function DealDetailView({ id }: { id: number }) {
         <Reveal delay={0.1}><MoneyPanel deal={d} /></Reveal>
       </div>
 
+      <DealSheet open={editing} onClose={() => setEditing(false)} initial={d} />
       <Sheet open={closing} onClose={() => setClosing(false)} title="Close this deal" description="The property is marked sold or rented and the buyer is converted."
         footer={<><Button variant="ghost" onClick={() => setClosing(false)}>Cancel</Button><Button variant="primary" icon={<PartyPopper className="h-4 w-4" />} loading={update.isPending} onClick={async () => { await update.mutateAsync({ stage: "closed", final_amount: Number(final) }); setClosing(false); toast.success("Deal closed. Congratulations!") }}>Confirm closing</Button></>}>
         <Field label="Final agreed amount (₹)" hint={final ? inr(Number(final), { compact: false }) : undefined}><Input type="number" value={final} onChange={(e) => setFinal(e.target.value)} /></Field>

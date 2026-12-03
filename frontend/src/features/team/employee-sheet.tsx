@@ -9,7 +9,7 @@ import { useTeam } from "@/features/masters/hooks"
 import { useApi, useWrite } from "@/lib/api/hooks"
 import type { Role, User } from "@/types/api"
 
-const ACCENTS = ["#5b4cf0", "#f47230", "#00b894", "#e3a008", "#3b82f6", "#d946ef", "#0ea5a4", "#e5486b"]
+export const ACCENTS = ["#5b4cf0", "#f47230", "#00b894", "#e3a008", "#3b82f6", "#d946ef", "#0ea5a4", "#e5486b"]
 
 type Props = { open: boolean; onClose: () => void; user?: User }
 
@@ -29,22 +29,20 @@ function EmployeeForm({ onClose, user }: Props) {
       manager_id: user?.manager ? String(user.manager.id) : "", password: "", accent: user?.accent ?? ACCENTS[0], monthly_target: String(user?.monthly_target ?? 3), is_active: user?.is_active ?? true,
   }))
 
-  const save = useWrite<Record<string, unknown>>({ method: user ? "PATCH" : "POST", path: user ? `/users/${user.id}` : "/users", invalidate: ["users", "team"], success: user ? "Employee updated" : "Employee added", queueable: false })
+  const save = useWrite<Record<string, unknown>>({ method: user ? "PATCH" : "POST", path: user ? `/users/${user.id}` : "/users", invalidate: ["users", "team", "dashboard"], success: user ? "Employee updated" : "Employee added", queueable: false })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
 
-  const submit = async () => {
+  const submit = () => {
     const body: Record<string, unknown> = { ...f, manager_id: f.manager_id ? Number(f.manager_id) : null, monthly_target: Number(f.monthly_target) }
     if (!f.password) delete body.password
-    if (user) delete body.email
-    await save.mutateAsync(body)
-    onClose()
+    save.mutate(body, { onSuccess: onClose })
   }
 
   return (
       <div className="space-y-4">
         <Grid cols={2}>
           <Field label="Full name"><Input value={f.name} onChange={set("name")} /></Field>
-          <Field label="Email"><Input type="email" value={f.email} onChange={set("email")} disabled={!!user} /></Field>
+          <Field label="Email"><Input type="email" value={f.email} onChange={set("email")} /></Field>
           <Field label="Phone"><Input value={f.phone} onChange={set("phone")} /></Field>
           <Field label="Job title"><Input value={f.title} onChange={set("title")} /></Field>
           <Field label="Role"><Select value={f.role_key} onChange={set("role_key")}>{roles.data?.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}</Select></Field>

@@ -19,7 +19,7 @@ export type User = {
   created_at: string
 }
 
-export type Me = { id: number; name: string; email: string; title: string; accent: string; role: Role }
+export type Me = { id: number; name: string; email: string; phone?: string; title: string; accent: string; role: Role }
 
 export type ContactBrief = { id: number; code: string; name: string; phone: string; priority: string }
 

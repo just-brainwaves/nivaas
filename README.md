@@ -64,7 +64,7 @@ cd frontend && npx tsc --noEmit && npm run lint
 
 **Smart matching.** Matching runs both ways. A new property is scored against every active requirement, and a new requirement against all live stock. Each match explains itself with a breakdown of budget, location, configuration, size, type, timeline and amenities, respects must haves, and can be shortlisted, shared or dismissed. Weights are tuned in settings.
 
-**Pipeline.** A drag and drop lead board, a daily follow up list (overdue, today, upcoming), a weekly site visit planner with outcome logging, and a deal board from interest to closing with negotiation rounds charted over time.
+**Pipeline.** A five step customer journey (New lead, Talking, Showing, Negotiating, Converted) with one tap next steps, undo, drag and drop on wide screens, and a separate list of lost leads that can be revived. The same journey shows on every buyer's profile. Also a daily follow up list (overdue, today, upcoming), a weekly site visit planner with outcome logging, and a deal board from interest to closing with negotiation rounds charted over time.
 
 **Brokerage.** Expected, received and pending brokerage per deal, partner shares, employee incentives and the net amount to the company, with payments recorded against each deal.
 
@@ -73,6 +73,8 @@ cd frontend && npx tsc --noEmit && npm run lint
 **Owner dashboard and analytics.** Live KPIs, business momentum, the lead funnel, demand against supply by zone, a leaderboard, and a full analytics page with date range, zone, locality, type, transaction and employee filters, a locality heat map, price per square foot by area, source conversion and a team table.
 
 **AI assistant.** Ask by voice or text in Gujarati, Hindi or English, for example "આ મહિને કેટલી પ્રોપર્ટી વેચાઈ?" or "Show 2 BHK in Gotri under 70 lakh". It reads data only through permission checked functions, answers in the language it was asked in, and never changes anything until the user confirms the proposed action on screen. Speech uses Sarvam (Saarika for listening, Bulbul for speaking) when a key is set, and the browser speech engine otherwise.
+
+**Editing.** Whatever a person can create they can also edit: customer profiles, requirements, leads, follow ups, visits, deals, offers, payments, timeline notes, listings and master data. Everyone can edit their own profile and password. Edits follow the same role and team visibility rules as creation, reassigning work needs the assign permission, and changes land in the audit trail.
 
 **Security.** JWT sign in, role permissions stored in the database so the owner can reshape them, row level visibility by team, an audit trail of every important change, and webhook signature checks for WhatsApp.
 

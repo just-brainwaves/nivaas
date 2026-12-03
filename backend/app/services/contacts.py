@@ -33,6 +33,16 @@ def find_existing(db: Session, phone: str, email: str = "", exclude_id: int | No
     return db.scalar(query)
 
 
+def find_email(db: Session, email: str, exclude_id: int) -> Contact | None:
+    return db.scalar(select(Contact).where(func.lower(Contact.email) == email.lower(), Contact.id != exclude_id))
+
+
+def ensure_lead(db: Session, contact: Contact, user: User) -> None:
+    """Someone who becomes a buyer later still has to show up in the pipeline."""
+    if contact.is_buyer and not db.scalar(select(Lead.id).where(Lead.contact_id == contact.id).limit(1)):
+        create_lead_for(db, contact, user)
+
+
 def present(db: Session, contact: Contact) -> ContactOut:
     reqs = db.scalar(select(func.count()).where(Requirement.contact_id == contact.id, Requirement.is_active)) or 0
     props = db.scalar(select(func.count()).where(Property.owner_id == contact.id)) or 0

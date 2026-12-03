@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ApiError, get } from "./client"
+import { get } from "./client"
 import { send } from "@/lib/offline/outbox"
 
 /** Read hook. Query keys start with the resource name so writes can refresh them precisely. */
@@ -55,7 +55,6 @@ export function useWrite<TVars = unknown, TResult = unknown>(options: WriteOptio
       invalidate.forEach((key) => client.invalidateQueries({ queryKey: [key] }))
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) return
       toast.error(error.message)
     },
   })

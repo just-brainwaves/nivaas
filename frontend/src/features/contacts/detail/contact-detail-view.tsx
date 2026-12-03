@@ -9,17 +9,21 @@ import { MetaBadge } from "@/components/ui/badge"
 import { Card, CardHeader } from "@/components/ui/card"
 import { Empty, ErrorState, Skeleton } from "@/components/ui/feedback"
 import { Segmented } from "@/components/ui/segmented"
+import { EditButton } from "@/components/ui/edit-button"
+import { ContactSheet } from "@/features/contacts/contact-sheet"
 import { DealSheet } from "@/features/deals/deal-sheet"
 import { FollowUpSheet } from "@/features/followups/followup-sheet"
 import { MatchCard } from "@/features/matching/match-card"
 import { PropertyCard } from "@/features/properties/property-card"
 import { ScheduleVisitSheet } from "@/features/visits/schedule-sheet"
+import { VisitSheet } from "@/features/visits/outcome-sheet"
 import { ComposeSheet } from "@/features/whatsapp/compose-sheet"
 import { useApi } from "@/lib/api/hooks"
 import { VISIT_STATUS } from "@/lib/labels"
 import { when } from "@/lib/format"
 import type { Contact, Match, Property, Visit } from "@/types/api"
 import { ContactHeader, type HeaderAction } from "./contact-header"
+import { Journey } from "./journey"
 import { Requirements } from "./requirements"
 import { Timeline } from "./timeline"
 
@@ -27,6 +31,7 @@ export function ContactDetailView({ id }: { id: number }) {
   const router = useRouter()
   const { data: c, error, refetch } = useApi<Contact>(["contacts", id], `/contacts/${id}`)
   const [sheet, setSheet] = useState<HeaderAction | null>(null)
+  const [visit, setVisit] = useState<Visit | null>(null)
   const [filter, setFilter] = useState("all")
   const matches = useApi<Match[]>(["matching", "buyer", id], c?.is_buyer ? `/matching/buyers/${id}` : null)
   const owned = useApi<Property[]>(["properties", "owned", id], c && (c.is_seller || c.is_partner) ? `/contacts/${id}/properties` : null)
@@ -41,6 +46,7 @@ export function ContactDetailView({ id }: { id: number }) {
     <div className="space-y-5">
       <button onClick={() => router.back()} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> Back</button>
       <ContactHeader contact={c} onAction={setSheet} />
+      {c.is_buyer && <Journey contactId={id} />}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.45fr_1fr]">
         <div className="space-y-5">
@@ -87,7 +93,7 @@ export function ContactDetailView({ id }: { id: number }) {
                         <p className="truncate text-[13px] font-semibold">{v.property.title}</p>
                         <p className="text-xs text-muted">{when(v.scheduled_at)}{v.interest ? ` · interest ${v.interest}/5` : ""}</p>
                       </div>
-                      <MetaBadge map={VISIT_STATUS} value={v.status} />
+                      <span className="flex items-center gap-1"><MetaBadge map={VISIT_STATUS} value={v.status} /><EditButton label="Edit visit" onClick={() => setVisit(v)} /></span>
                     </li>
                   ))}
                 </ul>
@@ -100,6 +106,8 @@ export function ContactDetailView({ id }: { id: number }) {
         </div>
       </div>
 
+      <ContactSheet open={sheet === "edit"} onClose={() => setSheet(null)} role={c.is_buyer ? "buyer" : c.is_seller ? "seller" : "partner"} initial={c} />
+      <VisitSheet visit={visit} onClose={() => setVisit(null)} />
       <FollowUpSheet open={sheet === "followup"} onClose={() => setSheet(null)} contactId={id} name={c.name} />
       <ScheduleVisitSheet open={sheet === "visit"} onClose={() => setSheet(null)} contactId={id} />
       <ComposeSheet open={sheet === "whatsapp"} onClose={() => setSheet(null)} contactId={id} name={c.name} optedIn={c.whatsapp_opt_in} />

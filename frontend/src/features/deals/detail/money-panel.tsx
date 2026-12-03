@@ -4,6 +4,7 @@ import { IndianRupee, Plus } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader } from "@/components/ui/card"
+import { EditButton } from "@/components/ui/edit-button"
 import { Field, Input, Select } from "@/components/ui/field"
 import { Grid } from "@/components/ui/form-section"
 import { useCan } from "@/features/auth/store"
@@ -26,7 +27,15 @@ export function MoneyPanel({ deal }: { deal: Deal }) {
   const canEdit = useCan("finance.edit")
   const payments = useApi<Payment[]>(["deals", deal.id, "payments"], canView ? `/deals/${deal.id}/payments` : null)
   const [form, setForm] = useState({ kind: "brokerage", amount: "", received_on: new Date().toISOString().slice(0, 10), mode: "bank", reference: "" })
-  const add = useWrite({ path: `/deals/${deal.id}/payments`, invalidate: ["deals", "finance", "dashboard"], success: "Payment recorded" })
+  const [editing, setEditing] = useState<number | null>(null)
+  const save = useWrite<Record<string, unknown>>({
+    method: editing ? "PATCH" : "POST",
+    path: `/deals/${deal.id}/payments${editing ? `/${editing}` : ""}`,
+    invalidate: ["deals", "finance", "dashboard"],
+    success: editing ? "Payment updated" : "Payment recorded",
+  })
+  const reset = () => { setEditing(null); setForm((f) => ({ ...f, amount: "", reference: "" })) }
+  const edit = (p: Payment) => { setEditing(p.id); setForm({ kind: p.kind, amount: String(p.amount), received_on: p.received_on, mode: p.mode, reference: p.reference }) }
 
   if (!m || !("expected" in m)) return null
   const progress = m.expected ? Math.min((m.received / m.expected) * 100, 100) : 0
@@ -53,7 +62,7 @@ export function MoneyPanel({ deal }: { deal: Deal }) {
           {payments.data.map((p) => (
             <li key={p.id} className="flex items-center justify-between rounded-xl bg-white/60 px-3 py-2 text-xs ring-1 ring-line/60">
               <span><span className="font-semibold capitalize">{p.kind}</span> · {p.mode} · {day(p.received_on)}</span>
-              <span className="font-semibold tabular">{inr(p.amount)}</span>
+              <span className="flex items-center gap-1 font-semibold tabular">{inr(p.amount)}{canEdit && <EditButton label="Edit payment" onClick={() => edit(p)} />}</span>
             </li>
           ))}
         </ul>
@@ -65,10 +74,12 @@ export function MoneyPanel({ deal }: { deal: Deal }) {
             <Field label="Type"><Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="brokerage">Brokerage received</option><option value="partner">Partner payout</option><option value="incentive">Incentive payout</option></Select></Field>
             <Field label="Amount (₹)"><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
             <Field label="Date"><Input type="date" value={form.received_on} onChange={(e) => setForm({ ...form, received_on: e.target.value })} /></Field>
+            <Field label="Mode"><Select value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>{[...new Set(["bank", "cheque", "upi", "cash", form.mode])].map((m) => <option key={m} value={m}>{m === "upi" ? "UPI" : m.charAt(0).toUpperCase() + m.slice(1)}</option>)}</Select></Field>
             <Field label="Reference"><Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="UTR or cheque no" /></Field>
           </Grid>
-          <Button className="w-full justify-center" variant="soft" icon={<Plus className="h-4 w-4" />} disabled={!form.amount} loading={add.isPending} onClick={async () => { await add.mutateAsync({ ...form, amount: Number(form.amount) }); setForm({ ...form, amount: "", reference: "" }) }}>
-            Record payment
+          {editing && <p className="flex items-center justify-between text-xs font-semibold text-iris-600">Editing a recorded payment <button type="button" onClick={reset} className="underline">Cancel</button></p>}
+          <Button className="w-full justify-center" variant="soft" icon={editing ? undefined : <Plus className="h-4 w-4" />} disabled={!form.amount} loading={save.isPending} onClick={() => save.mutate({ ...form, amount: Number(form.amount) }, { onSuccess: reset })}>
+            {editing ? "Save payment" : "Record payment"}
           </Button>
         </div>
       )}

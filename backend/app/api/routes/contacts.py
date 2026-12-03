@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import current_user, require
-from app.core.errors import conflict, forbidden
-from app.core.lookup import get_or_404
+from app.core.errors import bad_request, conflict, forbidden
+from app.core.lookup import apply_changes, get_or_404, validate_partial
 from app.core.scope import apply_scope, can_touch
 from app.models.contact import Contact
 from app.models.pipeline import Activity, Lead
@@ -79,6 +79,7 @@ def create_contact(body: ContactIn, attach: bool = False, db: Session = Depends(
         for flag in ("is_buyer", "is_seller", "is_partner"):
             if getattr(body, flag):
                 setattr(existing, flag, True)
+        svc.ensure_lead(db, existing, user)
         audit.record(db, user, "attach_role", "contact", existing.id)
         db.commit()
         return svc.present(db, existing)
@@ -107,16 +108,27 @@ def get_contact(contact_id: int, db: Session = Depends(get_db), user: User = Dep
 @router.patch("/{contact_id}", response_model=ContactOut)
 def update_contact(contact_id: int, body: dict, db: Session = Depends(get_db), user: User = Depends(require("contacts.edit"))):
     contact = visible(db, user, contact_id)
+    body = validate_partial(ContactIn, body)
+    body.pop("assigned_to_id", None)  # ownership moves through /assign, which checks its own permission
     if "phone" in body:
         body["phone"] = svc.normalize_phone(body["phone"])
-        if svc.find_existing(db, body["phone"], exclude_id=contact.id):
-            raise conflict("Another contact already uses this phone number")
-    applied = {}
-    for key, value in body.items():
-        if key in svc.EDITABLE and key != "assigned_to_id" and getattr(contact, key) != value:
-            setattr(contact, key, value)
-            applied[key] = value
+        if len(body["phone"]) < 8:
+            raise bad_request("Enter a valid phone number")
+    phone_changed = "phone" in body and body["phone"] != contact.phone
+    email_changed = bool(body.get("email")) and body["email"].lower() != contact.email.lower()
+    if phone_changed and svc.find_existing(db, body["phone"], exclude_id=contact.id):
+        raise conflict("Another contact already uses this phone number")
+    if email_changed and svc.find_email(db, body["email"], contact.id):
+        raise conflict("Another contact already uses this email")
+    applied = apply_changes(contact, body, svc.EDITABLE)
+    if not (contact.is_buyer or contact.is_seller or contact.is_partner):
+        raise bad_request("Keep at least one role: buyer, seller or partner")
     if applied:
+        if "is_buyer" in applied:
+            svc.ensure_lead(db, contact, user)
+        lead = timeline.open_lead(db, contact.id)
+        if "priority" in applied and lead:
+            lead.priority = contact.priority
         audit.record(db, user, "update", "contact", contact.id, **applied)
     db.commit()
     return svc.present(db, contact)

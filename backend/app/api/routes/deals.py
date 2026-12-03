@@ -5,18 +5,20 @@ from sqlalchemy.orm import Session
 from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import current_user, require
-from app.core.errors import bad_request, forbidden
-from app.core.lookup import get_or_404
-from app.core.scope import apply_scope, can_touch
+from app.core.errors import bad_request, forbidden, not_found
+from app.core.lookup import get_or_404, reject_nulls
+from app.core.scope import apply_scope, can_touch, check_assignee
 from app.models.deal import DEAL_STAGES, Deal, Negotiation, Payment
+from app.models.contact import Contact
 from app.models.property import Property
 from app.models.user import User
-from app.schemas.operations import DealIn, DealOut, DealPatch, OfferIn, OfferOut, PaymentIn, PaymentOut
+from app.schemas.operations import DealIn, DealOut, DealPatch, OfferIn, OfferOut, OfferPatch, PaymentIn, PaymentOut, PaymentPatch
 from app.services import audit, codes, finance, notify, timeline
 from app.services import properties as property_svc
 from app.api.routes.contacts import visible
 
 router = APIRouter(prefix="/deals", tags=["deals"])
+EARLY_STAGES = ("interested", "shared", "visited")
 STAGE_TO_PROPERTY = {"negotiation": "negotiation", "token": "on_hold", "booked": "on_hold"}
 
 
@@ -30,6 +32,20 @@ def _deal(db: Session, user: User, deal_id: int) -> Deal:
     if not (user.can("finance.view") or can_touch(db, user, deal.user_id)):
         raise forbidden()
     return deal
+
+
+def _patch_child(db: Session, user: User, model, label: str, deal_id: int, child_id: int, body):
+    row = get_or_404(db, model, child_id, label.title())
+    if row.deal_id != deal_id:
+        raise not_found(label.title())
+    changes = body.model_dump(exclude_unset=True)
+    reject_nulls(model, changes)
+    for key, value in changes.items():
+        setattr(row, key, value)
+    audit.record(db, user, f"update_{label}", "deal", deal_id, row=child_id, **changes)
+    db.commit()
+    db.refresh(row)
+    return row
 
 
 def _scoped(db: Session, user: User):
@@ -77,13 +93,25 @@ def create_deal(body: DealIn, db: Session = Depends(get_db), user: User = Depend
 def update_deal(deal_id: int, body: DealPatch, db: Session = Depends(get_db), user: User = Depends(require("deals.edit"))):
     deal = _deal(db, user, deal_id)
     changes = body.model_dump(exclude_unset=True)
-    stage = changes.get("stage")
+    reject_nulls(Deal, changes)
+    check_assignee(db, user, changes.get("user_id"), deal.user_id)
+    if any(changes.get(key, getattr(deal, key)) != getattr(deal, key) for key in ("buyer_id", "property_id")):
+        if deal.stage not in EARLY_STAGES:
+            raise bad_request("The buyer and property are fixed once negotiation starts. Open a new deal instead.")
+        visible(db, user, changes.get("buyer_id", deal.buyer_id))
+        get_or_404(db, Property, changes.get("property_id", deal.property_id), "Property")
+    for key in ("seller_id", "partner_id"):
+        if changes.get(key):
+            get_or_404(db, Contact, changes[key], "Contact")
+    stage = changes.get("stage") if changes.get("stage") != deal.stage else None
     if stage and stage not in DEAL_STAGES:
         raise bad_request("Unknown deal stage")
     if stage == "lost" and not (changes.get("lost_reason") or deal.lost_reason):
         raise bad_request("Please give a reason before marking a deal as lost")
     for key, value in changes.items():
         setattr(deal, key, value)
+    db.flush()
+    db.refresh(deal)
 
     if stage and stage != "lost":
         timeline.log(db, user, "deal", f"Deal {deal.code} moved to {stage}", deal.buyer_id, property_id=deal.property_id)
@@ -125,6 +153,12 @@ def add_offer(deal_id: int, body: OfferIn, db: Session = Depends(get_db), user: 
     return offer
 
 
+@router.patch("/{deal_id}/offers/{offer_id}", response_model=OfferOut)
+def update_offer(deal_id: int, offer_id: int, body: OfferPatch, db: Session = Depends(get_db), user: User = Depends(require("deals.edit"))):
+    deal = _deal(db, user, deal_id)
+    return _patch_child(db, user, Negotiation, "offer", deal.id, offer_id, body)
+
+
 @router.get("/{deal_id}/payments", response_model=list[PaymentOut])
 def payments(deal_id: int, db: Session = Depends(get_db), user: User = Depends(require("finance.view"))):
     return db.scalars(select(Payment).where(Payment.deal_id == deal_id).order_by(Payment.received_on.desc())).all()
@@ -139,3 +173,8 @@ def add_payment(deal_id: int, body: PaymentIn, db: Session = Depends(get_db), us
     db.commit()
     db.refresh(payment)
     return payment
+
+
+@router.patch("/{deal_id}/payments/{payment_id}", response_model=PaymentOut)
+def update_payment(deal_id: int, payment_id: int, body: PaymentPatch, db: Session = Depends(get_db), user: User = Depends(require("finance.edit"))):
+    return _patch_child(db, user, Payment, "payment", deal_id, payment_id, body)

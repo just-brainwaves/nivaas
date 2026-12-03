@@ -1,10 +1,11 @@
 "use client"
 
 import { motion } from "motion/react"
-import { BellPlus, CalendarPlus, Handshake, Mail, MessageCircle, Phone } from "lucide-react"
+import { BellPlus, CalendarPlus, Handshake, Mail, MessageCircle, Pencil, Phone } from "lucide-react"
 import type { ReactNode } from "react"
 import { Avatar } from "@/components/ui/avatar"
 import { Badge, MetaBadge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/field"
 import { useCan } from "@/features/auth/store"
 import { useTeam } from "@/features/masters/hooks"
@@ -13,7 +14,7 @@ import { PRIORITY, SOURCES, label } from "@/lib/labels"
 import { day } from "@/lib/format"
 import type { Contact } from "@/types/api"
 
-export type HeaderAction = "followup" | "visit" | "whatsapp" | "deal"
+export type HeaderAction = "followup" | "visit" | "whatsapp" | "deal" | "edit"
 
 function Action({ icon, children, onClick, href }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string }) {
   const cls = "flex flex-col items-center gap-1.5 rounded-2xl bg-white/70 px-3 py-3 text-[11px] font-semibold text-ink-soft ring-1 ring-line/70 transition hover:-translate-y-0.5 hover:bg-white hover:text-iris-600"
@@ -26,20 +27,22 @@ function Action({ icon, children, onClick, href }: { icon: ReactNode; children: 
 
 export function ContactHeader({ contact: c, onAction }: { contact: Contact; onAction: (a: HeaderAction) => void }) {
   const canAssign = useCan("leads.assign")
+  const canEdit = useCan("contacts.edit")
   const { active } = useTeam()
   const assign = useWrite<{ user_id: number }>({ path: `/contacts/${c.id}/assign`, invalidate: ["contacts", "leads", "timeline"], success: "Reassigned" })
-  const patch = useWrite<Partial<Contact>>({ method: "PATCH", path: `/contacts/${c.id}`, invalidate: ["contacts"], success: "Updated" })
+  const patch = useWrite<Partial<Contact>>({ method: "PATCH", path: `/contacts/${c.id}`, invalidate: ["contacts", "leads"], success: "Updated" })
 
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass relative overflow-hidden rounded-[30px] p-5 md:p-7">
       <div className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-iris-200/60 blur-3xl" />
-      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
+      <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-center">
         <div className="flex flex-1 items-center gap-4">
           <Avatar name={c.name} size={72} className="ring-4" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{c.name}</h1>
               <span className="font-mono text-xs text-muted">{c.code}</span>
+              {canEdit && <Button size="sm" variant="soft" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => onAction("edit")}>Edit profile</Button>}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {c.is_buyer && <Badge tone="iris">Buyer</Badge>}
@@ -48,10 +51,10 @@ export function ContactHeader({ contact: c, onAction }: { contact: Contact; onAc
               <MetaBadge map={PRIORITY} value={c.priority} />
               <Badge tone="slate">{label(SOURCES, c.source)}</Badge>
             </div>
-            <p className="mt-2 text-xs text-muted">Customer since {day(c.created_at)}{c.email && ` · ${c.email}`}</p>
+            <p className="mt-2 text-xs text-muted">Customer since {day(c.created_at)}{c.email && ` · ${c.email}`}{c.company && ` · ${c.company}`}{c.address && ` · ${c.address}`}</p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:w-[460px]">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 2xl:w-[460px]">
           <Action icon={<Phone className="h-4 w-4" />} href={`tel:${c.phone}`}>Call</Action>
           <Action icon={<MessageCircle className="h-4 w-4" />} onClick={() => onAction("whatsapp")}>WhatsApp</Action>
           <Action icon={<BellPlus className="h-4 w-4" />} onClick={() => onAction("followup")}>Follow up</Action>
@@ -73,7 +76,7 @@ export function ContactHeader({ contact: c, onAction }: { contact: Contact; onAc
         </div>
         <div>
           <p className="mb-1 text-[11px] font-semibold text-muted">Priority</p>
-          <Select value={c.priority} onChange={(e) => patch.mutate({ priority: e.target.value })}>
+          <Select value={c.priority} disabled={!canEdit} onChange={(e) => patch.mutate({ priority: e.target.value })}>
             <option value="hot">Hot</option><option value="warm">Warm</option><option value="cold">Cold</option>
           </Select>
         </div>

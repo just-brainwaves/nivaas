@@ -76,6 +76,7 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
           <Field label="Owner or seller">
             <Select {...bind("owner_id")}>
               <option value="">Not linked yet</option>
+              {initial?.owner && !sellers.data?.items.some((s) => s.id === initial.owner_id) && <option value={initial.owner.id}>{initial.owner.name} · {initial.owner.phone}</option>}
               {sellers.data?.items.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.phone}</option>)}
             </Select>
           </Field>

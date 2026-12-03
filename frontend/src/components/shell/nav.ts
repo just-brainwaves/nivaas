@@ -34,7 +34,7 @@ export const NAV: NavGroup[] = [
   {
     title: "Pipeline",
     items: [
-      { href: "/leads", label: "Leads", icon: KanbanSquare },
+      { href: "/leads", label: "Journey", icon: KanbanSquare },
       { href: "/followups", label: "Follow ups", icon: CalendarClock },
       { href: "/visits", label: "Site Visits", icon: CalendarRange },
       { href: "/deals", label: "Deals", icon: UsersRound },
