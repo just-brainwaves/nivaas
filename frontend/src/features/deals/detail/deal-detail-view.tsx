@@ -90,11 +90,16 @@ export function DealDetailView({ id }: { id: number }) {
                   d.partner && { role: `Partner · ${d.partner_share_pct}% share`, person: d.partner, href: `/contacts/${d.partner.id}` },
                 ].filter(Boolean).map((row) => {
                   const r = row as { role: string; person: { id: number; name: string; phone: string }; href: string }
-                  return (
-                    <Link key={r.role} href={r.href} className="flex items-center gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-line/60 transition hover:bg-white">
+                  const inner = (
+                    <>
                       <Avatar name={r.person.name} size={38} />
-                      <div><p className="text-[11px] text-muted">{r.role}</p><p className="text-sm font-semibold">{r.person.name}</p></div>
-                    </Link>
+                      <div><p className="text-[11px] text-muted">{r.role}</p><p className="text-sm font-semibold">{r.person.name}</p>{!r.person.phone && <p className="text-[11px] text-muted">Handled by the listing agent</p>}</div>
+                    </>
+                  )
+                  return r.person.phone ? (
+                    <Link key={r.role} href={r.href} className="flex items-center gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-line/60 transition hover:bg-white">{inner}</Link>
+                  ) : (
+                    <div key={r.role} className="flex items-center gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-line/60">{inner}</div>
                   )
                 })}
                 <div className="flex items-center gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-line/60">

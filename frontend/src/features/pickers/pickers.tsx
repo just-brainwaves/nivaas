@@ -7,6 +7,7 @@ import { useApi } from "@/lib/api/hooks"
 import { cn } from "@/lib/cn"
 import type { Contact, Page, Property } from "@/types/api"
 import { priceOf } from "@/features/properties/price"
+import { formatPhone } from "@/lib/validate"
 
 function PickerShell({ query, setQuery, placeholder, children }: { query: string; setQuery: (v: string) => void; placeholder: string; children: React.ReactNode }) {
   return (
@@ -31,7 +32,7 @@ export function ContactPicker({ role = "buyer", value, onChange }: { role?: stri
             <Avatar name={c.name} size={28} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{c.name}</span>
-              <span className="block text-xs text-muted">{c.phone}</span>
+              <span className="block text-xs text-muted">{formatPhone(c.phone)}</span>
             </span>
             {value === c.id && <Check className="h-4 w-4 text-iris-500" />}
           </button>

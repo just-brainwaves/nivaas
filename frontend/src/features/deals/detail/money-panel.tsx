@@ -73,7 +73,7 @@ export function MoneyPanel({ deal }: { deal: Deal }) {
           <Grid cols={2}>
             <Field label="Type"><Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="brokerage">Brokerage received</option><option value="partner">Partner payout</option><option value="incentive">Incentive payout</option></Select></Field>
             <Field label="Amount (₹)"><Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
-            <Field label="Date"><Input type="date" value={form.received_on} onChange={(e) => setForm({ ...form, received_on: e.target.value })} /></Field>
+            <Field label="Date"><Input type="date" max={new Date().toISOString().slice(0, 10)} value={form.received_on} onChange={(e) => setForm({ ...form, received_on: e.target.value })} /></Field>
             <Field label="Mode"><Select value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>{[...new Set(["bank", "cheque", "upi", "cash", form.mode])].map((m) => <option key={m} value={m}>{m === "upi" ? "UPI" : m.charAt(0).toUpperCase() + m.slice(1)}</option>)}</Select></Field>
             <Field label="Reference"><Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="UTR or cheque no" /></Field>
           </Grid>

@@ -5,14 +5,14 @@ from sqlalchemy.orm import Session
 from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import require
-from app.core.errors import conflict
+from app.core.errors import bad_request, conflict
 from app.core.lookup import get_or_404, validate_partial
 from app.models.location import Locality
 from app.models.matching import PropertyMatch
 from app.models.property import Property, PropertyHistory
 from app.models.user import User
 from app.schemas.common import Page
-from app.schemas.properties import HistoryOut, PropertyIn, PropertyOut, StatusIn
+from app.schemas.properties import HistoryOut, PropertyIn, PropertyOut, StatusIn, check_property
 from app.services import audit, codes
 from app.services import properties as svc
 from app.services.matching import engine
@@ -81,15 +81,18 @@ def list_properties(
 @router.get("/map")
 def property_map(
     status: str | None = "available,on_hold,negotiation", transaction: str | None = None,
-    zone: str | None = None, db: Session = Depends(get_db), _: User = Depends(viewer),
+    zone: str | None = None, db: Session = Depends(get_db), user: User = Depends(viewer),
 ):
     query = _filtered(None, status, transaction, None, None, zone, None, None, None)
-    return [
-        {"id": p.id, "code": p.code, "title": p.title, "lat": p.lat, "lng": p.lng, "price": p.effective_price,
-         "transaction": p.transaction, "bhk": p.bhk, "status": p.status, "locality": p.locality.name,
-         "image": (p.images or [None])[0]}
-        for p in db.scalars(query).unique() if p.lat and p.lng
-    ]
+    pins = []
+    for p in db.scalars(query).unique():
+        exact = svc.seller_visible(p, user)
+        lat, lng = (p.lat, p.lng) if exact else (p.locality.lat, p.locality.lng)
+        if lat and lng:
+            pins.append({"id": p.id, "code": p.code, "title": p.title, "lat": lat, "lng": lng, "price": p.effective_price,
+                         "transaction": p.transaction, "bhk": p.bhk, "status": p.status, "locality": p.locality.name,
+                         "image": (p.images or [None])[0], "approximate": not exact})
+    return pins
 
 
 @router.get("/compare", response_model=list[PropertyOut])
@@ -124,7 +127,20 @@ def create_property(body: PropertyIn, force: bool = False, db: Session = Depends
 @router.patch("/{property_id}", response_model=PropertyOut)
 def update_property(property_id: int, body: dict, db: Session = Depends(get_db), user: User = Depends(editor)):
     prop = get_or_404(db, Property, property_id, "Property")
-    applied = svc.apply_update(db, prop, validate_partial(PropertyIn, body), user)
+    changes = validate_partial(PropertyIn, body)
+    if not svc.seller_visible(prop, user):
+        # These come back blank for this person, so an edit form must not wipe them
+        for key in svc.PRIVATE_FIELDS:
+            changes.pop(key, None)
+    if not user.can("properties.floor_price"):
+        changes.pop("floor_price", None)
+        changes.pop("expected_price", None)
+    merged = {key: getattr(prop, key) for key in svc.EDITABLE} | changes
+    try:
+        check_property(merged)
+    except ValueError as error:
+        raise bad_request(str(error)) from error
+    applied = svc.apply_update(db, prop, changes, user)
     if applied:
         db.flush()
         if svc.MATCH_FIELDS & applied.keys():

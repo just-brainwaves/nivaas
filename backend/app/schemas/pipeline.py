@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.core.validators import Future
 from app.schemas.common import ContactBrief, Schema, UserBrief
 
 
@@ -21,8 +22,8 @@ class LeadPatch(BaseModel):
     source: str | None = None
     requirement_id: int | None = None
     assigned_to_id: int | None = None
-    lost_reason: str | None = None
-    next_followup_at: datetime | None = None
+    lost_reason: str | None = Field(default=None, max_length=300)
+    next_followup_at: Future | None = None
 
 
 class LeadOut(Schema):
@@ -43,8 +44,8 @@ class ActivityIn(BaseModel):
     contact_id: int
     lead_id: int | None = None
     property_id: int | None = None
-    kind: str = "note"
-    summary: str = Field(min_length=1)
+    kind: str = Field(default="note", pattern="^(call|whatsapp|meeting|note|email)$")
+    summary: str = Field(min_length=1, max_length=4000)
 
 
 class ActivityPatch(BaseModel):
@@ -67,16 +68,16 @@ class FollowUpIn(BaseModel):
     contact_id: int
     lead_id: int | None = None
     user_id: int | None = None
-    due_at: datetime
-    channel: str = "call"
-    note: str = ""
+    due_at: Future
+    channel: str = Field(default="call", pattern="^(call|whatsapp|meeting|email|sms|visit)$")
+    note: str = Field(default="", max_length=2000)
 
 
 class FollowUpPatch(BaseModel):
     status: str | None = Field(default=None, pattern="^(pending|done|missed)$")
-    outcome: str | None = None
-    due_at: datetime | None = None
-    channel: str | None = None
+    outcome: str | None = Field(default=None, max_length=2000)
+    due_at: datetime | None = None  # checked in the route, only when it actually moves
+    channel: str | None = Field(default=None, pattern="^(call|whatsapp|meeting|email|sms|visit)$")
     note: str | None = None
     user_id: int | None = None
 

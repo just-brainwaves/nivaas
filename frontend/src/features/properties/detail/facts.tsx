@@ -22,7 +22,7 @@ export function Facts({ p }: { p: Property }) {
     p.carpet_area && { icon: <Maximize2 className="h-4 w-4" />, title: "Carpet area", value: `${Math.round(p.carpet_area)} sq ft` },
     p.super_area && { icon: <Layers className="h-4 w-4" />, title: "Super built up", value: `${Math.round(p.super_area)} sq ft` },
     p.plot_area && { icon: <Trees className="h-4 w-4" />, title: "Plot area", value: `${Math.round(p.plot_area)} sq ft` },
-    p.floor !== null && { icon: <Building className="h-4 w-4" />, title: "Floor", value: `${p.floor} of ${p.total_floors ?? "?"}` },
+    p.floor !== null && { icon: <Building className="h-4 w-4" />, title: "Floor", value: p.floor === 0 ? (p.total_floors ? `Ground of ${p.total_floors}` : "Ground") : p.total_floors ? `${p.floor} of ${p.total_floors}` : `${p.floor}` },
     { icon: <Car className="h-4 w-4" />, title: "Parking", value: p.parking ? `${p.parking} covered` : "None" },
     { icon: <Sofa className="h-4 w-4" />, title: "Furnishing", value: label(FURNISHING, p.furnishing) },
     p.facing && { icon: <Compass className="h-4 w-4" />, title: "Facing", value: p.facing },

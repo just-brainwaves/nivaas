@@ -13,6 +13,7 @@ import { useWrite } from "@/lib/api/hooks"
 import { PRIORITY, SOURCES, label } from "@/lib/labels"
 import { day } from "@/lib/format"
 import type { Contact } from "@/types/api"
+import { formatPhone } from "@/lib/validate"
 
 export type HeaderAction = "followup" | "visit" | "whatsapp" | "deal" | "edit"
 
@@ -82,7 +83,7 @@ export function ContactHeader({ contact: c, onAction }: { contact: Contact; onAc
         </div>
         <div>
           <p className="mb-1 text-[11px] font-semibold text-muted">Phone</p>
-          <p className="flex h-10 items-center text-sm font-semibold tabular">{c.phone}{c.alt_phone && <span className="ml-2 text-xs font-normal text-muted">alt {c.alt_phone}</span>}</p>
+          <p className="flex h-10 items-center text-sm font-semibold tabular">{formatPhone(c.phone)}{c.alt_phone && <span className="ml-2 text-xs font-normal text-muted">alt {formatPhone(c.alt_phone)}</span>}</p>
         </div>
       </div>
       {c.notes && <p className="relative mt-4 rounded-2xl bg-sun-50/80 px-4 py-3 text-sm text-ink-soft">{c.notes}</p>}

@@ -103,7 +103,7 @@ function DealForm({ onClose, buyerId, initial }: Props) {
 
       <Grid cols={2}>
         {!initial && <Field label="Stage"><Select value={f.stage} onChange={set("stage")}>{[...EARLY, "negotiation"].map((s) => <option key={s} value={s}>{DEAL_STAGES[s].label}</option>)}</Select></Field>}
-        <Field label="Expected closing"><Input type="date" value={f.expected_close} onChange={set("expected_close")} /></Field>
+        <Field label="Expected closing"><Input type="date" min={new Date().toISOString().slice(0, 10)} value={f.expected_close} onChange={set("expected_close")} /></Field>
         <Field label="Asking price (₹)" hint={f.asking ? inr(Number(f.asking)) : undefined}><Input type="number" min={0} value={f.asking} onChange={set("asking")} /></Field>
         {initial && (
           <>

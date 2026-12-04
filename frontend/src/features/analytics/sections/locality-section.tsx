@@ -7,7 +7,7 @@ import { RankBars } from "@/components/charts/rank-bars"
 import { SERIES } from "@/components/charts/theme"
 import { Card, CardHeader } from "@/components/ui/card"
 import { Segmented } from "@/components/ui/segmented"
-import { inr } from "@/lib/format"
+import { inr, plural } from "@/lib/format"
 import { HeatMap, type HeatMetric } from "../locality-map"
 import type { LocalityRow } from "../types"
 
@@ -39,7 +39,7 @@ function GapTable({ rows }: { rows: LocalityRow[] }) {
                     style={r.gap >= 0 ? { left: "50%", background: SERIES.iris } : { right: "50%", background: SERIES.orange }}
                   />
                 </div>
-                <p className="mt-0.5 text-center text-[10px] font-semibold text-muted tabular">{r.gap > 0 ? `${r.gap} more buyers` : r.gap < 0 ? `${-r.gap} more listings` : "Balanced"}</p>
+                <p className="mt-0.5 text-center text-[10px] font-semibold text-muted tabular">{r.gap > 0 ? `${plural(r.gap, "more buyer", "more buyers")}` : r.gap < 0 ? `${plural(-r.gap, "more listing", "more listings")}` : "Balanced"}</p>
               </td>
               <td className="px-3 text-right tabular">{r.median_price ? inr(r.median_price) : "-"}</td>
               <td className="px-3 text-right tabular">{r.price_per_sqft ? `₹${r.price_per_sqft.toLocaleString("en-IN")}` : "-"}</td>

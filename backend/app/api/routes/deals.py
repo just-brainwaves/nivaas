@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import current_user, require
-from app.core.errors import bad_request, forbidden, not_found
+from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.core.lookup import get_or_404, reject_nulls
 from app.core.scope import apply_scope, can_touch, check_assignee
 from app.models.deal import DEAL_STAGES, Deal, Negotiation, Payment
@@ -24,6 +24,9 @@ STAGE_TO_PROPERTY = {"negotiation": "negotiation", "token": "on_hold", "booked":
 
 def present(deal: Deal, user: User) -> DealOut:
     out = DealOut.model_validate(deal)
+    db = object_session(deal)
+    if out.seller and deal.seller and db and not can_touch(db, user, deal.seller.assigned_to_id):
+        out = out.model_copy(update={"seller": out.seller.model_copy(update={"phone": ""})})
     return out.model_copy(update={"money": finance.money(deal) if user.can("finance.view") or deal.user_id == user.id else {}})
 
 
@@ -72,6 +75,19 @@ def get_deal(deal_id: int, db: Session = Depends(get_db), user: User = Depends(c
 def create_deal(body: DealIn, db: Session = Depends(get_db), user: User = Depends(require("deals.edit"))):
     buyer = visible(db, user, body.buyer_id)
     prop = get_or_404(db, Property, body.property_id, "Property")
+    if body.stage not in DEAL_STAGES or body.stage in ("closed", "lost"):
+        raise bad_request("A new deal starts as an open deal. Close it once the paperwork is done.")
+    if prop.status in ("sold", "rented", "inactive", "expired"):
+        raise conflict(f"{prop.title} is {prop.status.replace('_', ' ')}, so a new deal cannot be opened on it")
+    if prop.owner_id and prop.owner_id == buyer.id:
+        raise bad_request("The buyer is the owner of this property")
+    if body.brokerage_mode == "percent" and body.brokerage_value > 100:
+        raise bad_request("Brokerage percent cannot be more than 100")
+    check_assignee(db, user, body.user_id, None)
+    open_deal = db.scalar(select(Deal).where(
+        Deal.buyer_id == buyer.id, Deal.property_id == prop.id, Deal.stage.not_in(["closed", "lost"])))
+    if open_deal:
+        raise conflict(f"{buyer.name} already has an open deal on this property ({open_deal.code})")
     deal = Deal(
         **body.model_dump(exclude={"asking_price", "seller_id", "user_id"}),
         code=codes.next_code(db, Deal, "deal"),
@@ -108,6 +124,17 @@ def update_deal(deal_id: int, body: DealPatch, db: Session = Depends(get_db), us
         raise bad_request("Unknown deal stage")
     if stage == "lost" and not (changes.get("lost_reason") or deal.lost_reason):
         raise bad_request("Please give a reason before marking a deal as lost")
+    if stage and deal.stage in ("closed", "lost"):
+        raise bad_request(f"This deal is already {deal.stage}. Open a new deal instead of reopening it.")
+    if stage in ("token", "booked", "closed") and deal.property.status in ("sold", "rented"):
+        raise conflict(f"{deal.property.title} is already {deal.property.status}. It cannot be booked again.")
+    merged = {k: changes.get(k, getattr(deal, k)) for k in ("brokerage_mode", "brokerage_value", "token_amount", "booking_amount", "final_amount")}
+    if merged["brokerage_mode"] == "percent" and (merged["brokerage_value"] or 0) > 100:
+        raise bad_request("Brokerage percent cannot be more than 100")
+    final = merged["final_amount"]
+    for label, key in (("Token", "token_amount"), ("Booking", "booking_amount")):
+        if final and merged[key] and merged[key] > final:
+            raise bad_request(f"{label} amount cannot be more than the final deal amount")
     for key, value in changes.items():
         setattr(deal, key, value)
     db.flush()
@@ -167,6 +194,8 @@ def payments(deal_id: int, db: Session = Depends(get_db), user: User = Depends(r
 @router.post("/{deal_id}/payments", response_model=PaymentOut, status_code=201)
 def add_payment(deal_id: int, body: PaymentIn, db: Session = Depends(get_db), user: User = Depends(require("finance.edit"))):
     deal = get_or_404(db, Deal, deal_id, "Deal")
+    if body.received_on > now().date():
+        raise bad_request("Payment date cannot be in the future")
     payment = Payment(deal_id=deal.id, user_id=user.id, **body.model_dump())
     db.add(payment)
     audit.record(db, user, "payment", "deal", deal.id, kind=body.kind, amount=body.amount)

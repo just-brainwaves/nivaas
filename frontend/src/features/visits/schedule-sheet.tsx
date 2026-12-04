@@ -12,6 +12,7 @@ import { useTeam } from "@/features/masters/hooks"
 import { useWrite } from "@/lib/api/hooks"
 import { toDate, toLocalInput } from "@/lib/format"
 import type { Visit } from "@/types/api"
+import { isPast, nowLocal } from "@/lib/validate"
 
 type Props = { open: boolean; onClose: () => void; contactId?: number; propertyId?: number; initial?: Visit }
 
@@ -35,9 +36,11 @@ export function ScheduleForm({ onClose, contactId, propertyId, initial }: Omit<P
   const [point, setPoint] = useState(initial?.meeting_point ?? "")
   const save = useWrite<Record<string, unknown>>({ method: initial ? "PATCH" : "POST", path: initial ? `/visits/${initial.id}` : "/visits", invalidate: ["visits", "dashboard", "timeline", "leads"], success: initial ? "Visit updated" : "Site visit scheduled" })
 
+  const atChanged = !initial || at !== toLocalInput(toDate(initial.scheduled_at))
   const submit = () => {
-    if (!buyer || !property) return
-    const body: Record<string, unknown> = { property_id: property, scheduled_at: at, meeting_point: point }
+    if (!buyer || !property || (atChanged && isPast(at))) return
+    const body: Record<string, unknown> = { property_id: property, meeting_point: point.trim() }
+    if (atChanged) body.scheduled_at = at
     if (!initial) body.contact_id = buyer
     if (canAssign && owner) body.user_id = Number(owner)
     save.mutate(body, { onSuccess: onClose })
@@ -53,7 +56,7 @@ export function ScheduleForm({ onClose, contactId, propertyId, initial }: Omit<P
         </div>
       )}
       {!propertyId && changing && <Field label="Property"><PropertyPicker value={property} onChange={(p) => setProperty(p.id)} /></Field>}
-      <Field label="Date and time"><Input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+      <Field label="Date and time" error={atChanged && isPast(at) ? "This time has already passed" : undefined}><Input type="datetime-local" min={nowLocal()} value={at} onChange={(e) => setAt(e.target.value)} /></Field>
       <Field label="Meeting point" hint="Defaults to the society name"><Input value={point} onChange={(e) => setPoint(e.target.value)} placeholder="Society gate" /></Field>
       {canAssign && (
         <Field label="Who goes along">
@@ -65,7 +68,7 @@ export function ScheduleForm({ onClose, contactId, propertyId, initial }: Omit<P
       )}
       <SheetActions>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button icon={<CalendarPlus className="h-4 w-4" />} loading={save.isPending} disabled={!buyer || !property || !at} onClick={submit}>{initial ? "Save changes" : "Schedule visit"}</Button>
+        <Button icon={<CalendarPlus className="h-4 w-4" />} loading={save.isPending} disabled={!buyer || !property || !at || (atChanged && isPast(at))} onClick={submit}>{initial ? "Save changes" : "Schedule visit"}</Button>
       </SheetActions>
     </div>
   )

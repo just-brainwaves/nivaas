@@ -8,6 +8,7 @@ from app.core.clock import now
 from app.core.database import get_db
 from app.core.deps import current_user
 from app.core.errors import bad_request, forbidden
+from app.core.validators import ensure_future
 from app.core.lookup import get_or_404, reject_nulls
 from app.core.scope import apply_scope, can_touch, check_assignee
 from app.models.pipeline import FollowUp
@@ -76,6 +77,10 @@ def update_visit(visit_id: int, body: VisitPatch, db: Session = Depends(get_db),
     if "status" in changes and changes["status"] not in VISIT_STATUSES:
         raise bad_request("Unknown visit status")
     reject_nulls(SiteVisit, changes)
+    ensure_future(changes.get("scheduled_at"), visit.scheduled_at)
+    when = changes.get("scheduled_at") or visit.scheduled_at
+    if changes.get("status") in ("completed", "no_show") and when.replace(tzinfo=None) > now() + timedelta(hours=2):
+        raise bad_request("This visit has not happened yet. Record the outcome after the visit time")
     check_assignee(db, user, changes.get("user_id"), visit.user_id)
     if "property_id" in changes:
         get_or_404(db, Property, changes["property_id"], "Property")

@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.core.validators import OptionalMobile, RequiredEmail, Text
 from app.schemas.common import Schema, UserBrief
 
 
@@ -33,36 +34,36 @@ class UserOut(Schema):
 
 
 class UserCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    phone: str = ""
-    title: str = ""
+    name: Text = Field(min_length=2, max_length=120)
+    email: RequiredEmail
+    phone: OptionalMobile = ""
+    title: Text = Field(default="", max_length=80)
     role_key: str = "sales"
     manager_id: int | None = None
-    password: str = Field(min_length=6)
-    accent: str = "#6d5dfc"
-    monthly_target: int = 3
+    password: str = Field(min_length=6, max_length=128)
+    accent: str = Field(default="#6d5dfc", pattern="^#[0-9a-fA-F]{6}$")
+    monthly_target: int = Field(default=3, ge=0, le=100)
 
 
 class UserUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=120)
-    email: str | None = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    phone: str | None = None
-    title: str | None = None
+    name: Text | None = Field(default=None, min_length=2, max_length=120)
+    email: RequiredEmail | None = None
+    phone: OptionalMobile | None = None
+    title: Text | None = Field(default=None, max_length=80)
     role_key: str | None = None
     manager_id: int | None = None
-    accent: str | None = None
-    monthly_target: int | None = None
+    accent: str | None = Field(default=None, pattern="^#[0-9a-fA-F]{6}$")
+    monthly_target: int | None = Field(default=None, ge=0, le=100)
     is_active: bool | None = None
-    password: str | None = Field(default=None, min_length=6)
+    password: str | None = Field(default=None, min_length=6, max_length=128)
 
 
 class ProfileUpdate(BaseModel):
     """What anyone may change about themselves. Role, target and manager stay with the owner."""
 
-    name: str | None = Field(default=None, min_length=2, max_length=120)
-    phone: str | None = Field(default=None, max_length=20)
-    title: str | None = Field(default=None, max_length=80)
+    name: Text | None = Field(default=None, min_length=2, max_length=120)
+    phone: OptionalMobile | None = None
+    title: Text | None = Field(default=None, max_length=80)
     accent: str | None = Field(default=None, pattern="^#[0-9a-fA-F]{6}$")
     current_password: str | None = None
     new_password: str | None = Field(default=None, min_length=6)

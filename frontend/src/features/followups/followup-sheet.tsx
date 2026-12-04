@@ -12,6 +12,7 @@ import { useTeam } from "@/features/masters/hooks"
 import { useWrite } from "@/lib/api/hooks"
 import { toDate, toLocalInput } from "@/lib/format"
 import type { FollowUp } from "@/types/api"
+import { isPast, nowLocal } from "@/lib/validate"
 
 const PRESETS = [
   { value: "later", label: "In 3 hours", at: () => new Date(Date.now() + 3 * 3600_000) },
@@ -50,8 +51,11 @@ function FollowUpForm({ onClose, contactId, initial }: Props) {
     success: initial ? "Follow up updated" : "Follow up scheduled",
   })
 
+  const atChanged = !initial || at !== toLocalInput(toDate(initial.due_at))
   const submit = (extra: Record<string, unknown> = {}) => {
-    const body: Record<string, unknown> = { due_at: at, channel, note, ...extra }
+    if (atChanged && isPast(at)) return
+    const body: Record<string, unknown> = { channel, note, ...extra }
+    if (atChanged) body.due_at = at
     if (!initial) body.contact_id = contactId
     if (done) body.outcome = outcome
     if (canAssign && owner) body.user_id = Number(owner)
@@ -64,7 +68,7 @@ function FollowUpForm({ onClose, contactId, initial }: Props) {
         <Segmented value={channel} onChange={setChannel} options={[{ value: "call", label: "Call" }, { value: "whatsapp", label: "WhatsApp" }, { value: "meeting", label: "Meeting" }]} />
       </Field>
       <div>
-        <Field label="When"><Input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+        <Field label="When" error={atChanged && isPast(at) ? "This time has already passed" : undefined}><Input type="datetime-local" min={done ? undefined : nowLocal()} value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         <div className="mt-2 flex flex-wrap gap-2">
           {PRESETS.map((p) => (
             <button key={p.value} type="button" onClick={() => setAt(toLocalInput(p.at()))} className="rounded-full bg-iris-50 px-3 py-1.5 text-xs font-semibold text-iris-600 hover:bg-iris-100">{p.label}</button>

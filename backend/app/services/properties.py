@@ -1,5 +1,7 @@
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
+
+from app.core.scope import can_touch
 
 from app.models.location import City, Locality
 from app.models.property import Property, PropertyHistory
@@ -8,11 +10,33 @@ from app.schemas.properties import PropertyIn, PropertyOut
 
 TRACKED = {"asking_price", "rent", "status"}
 EDITABLE = set(PropertyIn.model_fields)
+PRIVATE_FIELDS = {"owner_id", "address", "landmarks", "brokerage_terms", "lat", "lng", "floor_price", "expected_price"}
+
+
+def seller_visible(prop: Property, user: User) -> bool:
+    """Seller contact and the exact address stay with whoever handles that seller.
+
+    Everyone else can still market the listing, but the deal has to come
+    through the company, not around it.
+    """
+    if prop.added_by_id == user.id:
+        return True
+    db = object_session(prop)
+    owner_handler = prop.owner.assigned_to_id if prop.owner else prop.added_by_id
+    return db is None or can_touch(db, user, owner_handler)
 
 
 def present(prop: Property, user: User, match_count: int | None = None) -> PropertyOut:
     out = PropertyOut.model_validate(prop)
-    hidden = {} if user.can("properties.floor_price") else {"floor_price": None}
+    hidden: dict = {} if user.can("properties.floor_price") else {"floor_price": None, "expected_price": None}
+    if not seller_visible(prop, user):
+        locality = prop.locality
+        hidden |= {
+            "owner": out.owner.model_copy(update={"phone": "", "name": "Private seller"}) if out.owner else None,
+            "owner_id": None, "address": "", "landmarks": "", "brokerage_terms": "",
+            "lat": locality.lat if locality else None, "lng": locality.lng if locality else None,
+            "seller_hidden": True,
+        }
     return out.model_copy(update={**hidden, "match_count": match_count})
 
 

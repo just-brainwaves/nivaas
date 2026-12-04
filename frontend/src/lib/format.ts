@@ -75,6 +75,7 @@ export function toLocalInput(date: Date) {
   return format(date, "yyyy-MM-dd'T'HH:mm")
 }
 
+/** "1 listing", "3 listings". Pass the plural when it is irregular. */
 export function plural(count: number, one: string, many = `${one}s`) {
-  return `${count} ${count === 1 ? one : many}`
+  return `${count.toLocaleString("en-IN")} ${count === 1 ? one : many}`
 }

@@ -14,6 +14,7 @@ import type { Page, Property } from "@/types/api"
 import { FiltersBar, type PropertyFilters } from "./filters-bar"
 import { PropertyMap, type MapPin } from "./map"
 import { PropertyCard } from "./property-card"
+import { plural } from "@/lib/format"
 
 const PAGE = 24
 
@@ -43,7 +44,7 @@ export function PropertiesView() {
         eyebrow="Inventory"
         title="Property"
         accent="portfolio"
-        description={list.data ? `${list.data.total} listings match your filters across Vadodara.` : "Every listing your team manages, in one place."}
+        description={list.data ? `${plural(list.data.total, "listing")} ${list.data.total === 1 ? "matches" : "match"} your filters across Vadodara.` : "Every listing your team manages, in one place."}
         actions={
           <>
             <Segmented size="sm" value={mode} onChange={setMode} options={[{ value: "grid", label: <><LayoutGrid className="h-3.5 w-3.5" /> Grid</> }, { value: "map", label: <><Map className="h-3.5 w-3.5" /> Map</> }]} />

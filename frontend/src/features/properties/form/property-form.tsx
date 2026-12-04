@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api/client"
 import { send } from "@/lib/offline/outbox"
 import { FURNISHING, ZONES } from "@/lib/labels"
 import { inr } from "@/lib/format"
+import { formatPhone, pincodeError } from "@/lib/validate"
 import type { Contact, Page, Property } from "@/types/api"
 import { AMENITIES, toDraft, toPayload, type PropertyDraft } from "./defaults"
 import { PhotosField } from "./photos-field"
@@ -36,14 +37,46 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
   })
   const category = categories.find((c) => String(c.id) === draft.category_id)
   const isSale = draft.transaction === "sale"
+  const hidden = !!initial?.seller_hidden
+  const num = (k: keyof PropertyDraft) => (draft[k] === "" || draft[k] == null ? null : Number(draft[k]))
+  const errors: Partial<Record<string, string>> = {}
+  if (draft.title.trim().length < 3) errors.title = "At least 3 characters"
+  if (!draft.category_id) errors.category_id = "Choose a type"
+  if (!draft.locality_id) errors.locality_id = "Choose a locality"
+  if (isSale && !(num("asking_price")! > 0)) errors.asking_price = "Enter the asking price"
+  if (!isSale && !(num("rent")! > 0)) errors.rent = "Enter the monthly rent"
+  const bhk = num("bhk")
+  if (bhk !== null && (bhk < 1 || bhk > 10 || !Number.isInteger(bhk))) errors.bhk = "1 to 10"
+  for (const k of ["bathrooms", "parking", "age_years", "total_floors", "carpet_area", "builtup_area", "plot_area", "expected_price", "floor_price", "deposit", "maintenance"] as const) {
+    const v = num(k)
+    if (v !== null && v < 0) errors[k] = "Cannot be negative"
+  }
+  const floor = num("floor"), total = num("total_floors")
+  if (floor !== null && total !== null && total > 0 && floor > total) errors.floor = `Building has only ${total} floors`
+  if (floor !== null && floor < -3) errors.floor = "Lowest is basement 3"
+  const asking = num("asking_price"), lowest = num("floor_price"), expected = num("expected_price")
+  if (isSale && lowest !== null && asking !== null && lowest > asking) errors.floor_price = "Higher than the asking price"
+  if (isSale && expected !== null && asking !== null && expected > asking) errors.expected_price = "Higher than the asking price"
+  const carpet = num("carpet_area"), built = num("builtup_area")
+  if (carpet !== null && built !== null && carpet > built) errors.builtup_area = "Smaller than the carpet area"
+  const pinError = pincodeError(draft.pincode.trim())
+  if (pinError) errors.pincode = pinError
+  const [tried, setTried] = useState(false)
+  const err = (k: string) => (tried ? errors[k] : undefined)
 
   async function save(event: FormEvent | null, force = false) {
     event?.preventDefault()
+    setTried(true)
+    if (Object.keys(errors).length) {
+      toast.error(`Fix ${Object.keys(errors).length === 1 ? "the highlighted field" : `${Object.keys(errors).length} highlighted fields`} first`)
+      return
+    }
     setSaving(true)
     try {
       const path = initial ? `/properties/${initial.id}` : `/properties${force ? "?force=true" : ""}`
       const payload = toPayload(draft)
-      if (!seeFloor) delete payload.floor_price
+      if (!seeFloor) { delete payload.floor_price; delete payload.expected_price }
+      if (hidden) for (const k of ["owner_id", "address", "landmarks", "brokerage_terms", "lat", "lng"]) delete payload[k]
       const result = await send<Property>(initial ? "PATCH" : "POST", path, payload, { label: `Property ${draft.title}`, invalidate: ["properties"] })
       toast.success(result.queued ? "Saved offline, will sync soon" : initial ? "Property updated" : "Property added and matched with buyers")
       onSaved(result.data)
@@ -60,8 +93,8 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
     <form onSubmit={save} className="space-y-5">
       <FormSection index={0} title="The basics" hint="What it is and how it reached us" icon={<Building2 className="h-4 w-4" />}>
         <Grid>
-          <Field label="Listing title" className="sm:col-span-2"><Input required placeholder="3 BHK apartment at Shaligram Heights" {...bind("title")} /></Field>
-          <Field label="Property type">
+          <Field label="Listing title" className="sm:col-span-2" error={err("title")}><Input required maxLength={160} placeholder="3 BHK apartment at Shaligram Heights" {...bind("title")} /></Field>
+          <Field label="Property type" error={err("category_id")}>
             <Select required {...bind("category_id")}>
               <option value="">Choose a type</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -73,20 +106,20 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
           <Field label="Source">
             <Select {...bind("source")}><option value="owner">Direct owner</option><option value="broker">Broker</option><option value="partner">Channel partner</option><option value="other">Other</option></Select>
           </Field>
-          <Field label="Owner or seller">
+          {!hidden && <Field label="Owner or seller">
             <Select {...bind("owner_id")}>
               <option value="">Not linked yet</option>
-              {initial?.owner && !sellers.data?.items.some((s) => s.id === initial.owner_id) && <option value={initial.owner.id}>{initial.owner.name} · {initial.owner.phone}</option>}
-              {sellers.data?.items.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.phone}</option>)}
+              {initial?.owner && !sellers.data?.items.some((s) => s.id === initial.owner_id) && <option value={initial.owner.id}>{initial.owner.name} · {formatPhone(initial.owner.phone)}</option>}
+              {sellers.data?.items.map((s) => <option key={s.id} value={s.id}>{s.name} · {formatPhone(s.phone)}</option>)}
             </Select>
-          </Field>
+          </Field>}
           <Field label="Description" className="sm:col-span-2 lg:col-span-3"><Textarea placeholder="Light filled corner unit, two minutes from the main road..." {...bind("description")} /></Field>
         </Grid>
       </FormSection>
 
       <FormSection index={1} title="Location" hint="Vadodara is the default city. Localities come from your master list." icon={<MapPin className="h-4 w-4" />}>
         <Grid>
-          <Field label="Locality">
+          <Field label="Locality" error={err("locality_id")}>
             <Select required {...bind("locality_id")}>
               <option value="">Choose a locality</option>
               {ZONES.map((zone) => (
@@ -97,29 +130,29 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
             </Select>
           </Field>
           <Field label="Society or project"><Input {...bind("society")} /></Field>
-          <Field label="PIN code" hint="Filled from the locality if left blank"><Input inputMode="numeric" {...bind("pincode")} /></Field>
-          <Field label="Full address" className="sm:col-span-2"><Input {...bind("address")} /></Field>
-          <Field label="Nearby landmarks"><Input {...bind("landmarks")} /></Field>
+          <Field label="PIN code" hint="Filled from the locality if left blank" error={err("pincode") ?? (draft.pincode.length === 6 ? errors.pincode : undefined)}><Input inputMode="numeric" maxLength={6} value={draft.pincode} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></Field>
+          {!hidden && <Field label="Full address" className="sm:col-span-2"><Input maxLength={300} {...bind("address")} /></Field>}
+          {!hidden && <Field label="Nearby landmarks"><Input {...bind("landmarks")} /></Field>}
         </Grid>
       </FormSection>
 
       <FormSection index={2} title="Specifications" icon={<Ruler className="h-4 w-4" />}>
         <Grid cols={4}>
-          {(category?.has_bhk ?? true) && <Field label="BHK"><Input type="number" min={0} {...bind("bhk")} /></Field>}
-          <Field label="Bathrooms"><Input type="number" min={0} {...bind("bathrooms")} /></Field>
+          {(category?.has_bhk ?? true) && <Field label="BHK" error={err("bhk")}><Input type="number" min={1} max={10} step={1} {...bind("bhk")} /></Field>}
+          <Field label="Bathrooms" error={err("bathrooms")}><Input type="number" min={0} {...bind("bathrooms")} /></Field>
           <Field label="Carpet area (sq ft)"><Input type="number" min={0} {...bind("carpet_area")} /></Field>
-          <Field label="Built up area"><Input type="number" min={0} {...bind("builtup_area")} /></Field>
-          <Field label="Plot area"><Input type="number" min={0} {...bind("plot_area")} /></Field>
-          <Field label="Floor"><Input type="number" {...bind("floor")} /></Field>
-          <Field label="Total floors"><Input type="number" {...bind("total_floors")} /></Field>
-          <Field label="Parking spots"><Input type="number" min={0} {...bind("parking")} /></Field>
+          <Field label="Built up area (sq ft)" error={err("builtup_area")}><Input type="number" min={0} {...bind("builtup_area")} /></Field>
+          <Field label="Plot area (sq ft)"><Input type="number" min={0} {...bind("plot_area")} /></Field>
+          <Field label="Floor" hint="0 for ground" error={err("floor") ?? errors.floor}><Input type="number" min={-3} step={1} {...bind("floor")} /></Field>
+          <Field label="Total floors" error={err("total_floors")}><Input type="number" min={0} step={1} {...bind("total_floors")} /></Field>
+          <Field label="Parking spots" error={err("parking")}><Input type="number" min={0} {...bind("parking")} /></Field>
           <Field label="Furnishing">
             <Select {...bind("furnishing")}>{Object.entries(FURNISHING).filter(([k]) => k !== "any").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
           </Field>
           <Field label="Construction">
             <Select {...bind("construction")}><option value="ready">Ready to move</option><option value="under_construction">Under construction</option></Select>
           </Field>
-          <Field label="Age (years)"><Input type="number" min={0} {...bind("age_years")} /></Field>
+          {draft.construction === "ready" && <Field label="Age (years)" error={err("age_years")}><Input type="number" min={0} max={150} {...bind("age_years")} /></Field>}
           <Field label="Facing"><Input placeholder="East" {...bind("facing")} /></Field>
         </Grid>
         <div className="mt-5 space-y-3">
@@ -133,18 +166,18 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
         <Grid cols={4}>
           {isSale ? (
             <>
-              <Field label="Asking price (₹)" hint={draft.asking_price ? inr(Number(draft.asking_price)) : undefined}><Input type="number" min={0} required {...bind("asking_price")} /></Field>
-              <Field label="Expected price (₹)" hint={draft.expected_price ? inr(Number(draft.expected_price)) : undefined}><Input type="number" min={0} {...bind("expected_price")} /></Field>
-              {seeFloor && <Field label="Lowest acceptable (₹)" hint="Visible only to authorised roles"><Input type="number" min={0} {...bind("floor_price")} /></Field>}
+              <Field label="Asking price (₹)" error={err("asking_price")} hint={draft.asking_price ? inr(Number(draft.asking_price)) : undefined}><Input type="number" min={0} required {...bind("asking_price")} /></Field>
+              <Field label="Expected price (₹)" error={errors.expected_price} hint={draft.expected_price ? inr(Number(draft.expected_price)) : undefined}><Input type="number" min={0} {...bind("expected_price")} /></Field>
+              {seeFloor && <Field label="Lowest acceptable (₹)" error={errors.floor_price} hint="Visible only to authorised roles"><Input type="number" min={0} {...bind("floor_price")} /></Field>}
             </>
           ) : (
             <>
-              <Field label="Monthly rent (₹)"><Input type="number" min={0} required {...bind("rent")} /></Field>
+              <Field label="Monthly rent (₹)" error={err("rent")} hint={draft.rent ? inr(Number(draft.rent)) : undefined}><Input type="number" min={0} required {...bind("rent")} /></Field>
               <Field label="Security deposit (₹)"><Input type="number" min={0} {...bind("deposit")} /></Field>
             </>
           )}
           <Field label="Maintenance (₹ per month)"><Input type="number" min={0} {...bind("maintenance")} /></Field>
-          <Field label="Brokerage terms" className="col-span-2"><Input placeholder="1% from each side" {...bind("brokerage_terms")} /></Field>
+          {!hidden && <Field label="Brokerage terms" className="col-span-2"><Input placeholder="1% from each side" {...bind("brokerage_terms")} /></Field>}
         </Grid>
       </FormSection>
 

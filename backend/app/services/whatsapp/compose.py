@@ -24,17 +24,20 @@ def property_message(prop: Property, company: str) -> str:
     if prop.furnishing:
         facts.append(prop.furnishing.replace("_", " "))
     price = rupees(prop.asking_price) if prop.transaction == "sale" else f"{rupees(prop.rent)} per month"
+    # Buyers get the area, never the society, unit address, map pin or owner.
+    # Otherwise they can walk past the brokerage straight to the seller.
+    title = prop.title
+    if prop.society:
+        title = re.sub(re.escape(prop.society), prop.locality.name, title, flags=re.IGNORECASE)
     lines = [
-        f"*{prop.title}*",
-        f"{prop.society + ', ' if prop.society else ''}{prop.locality.name}, Vadodara",
+        f"*{title}*",
+        f"{prop.locality.name}, Vadodara",
         " · ".join(facts),
         f"*{price}*",
     ]
     if prop.amenities:
         lines.append("Amenities: " + ", ".join(prop.amenities[:5]))
-    if prop.lat and prop.lng:
-        lines.append(f"Location: https://maps.google.com/?q={prop.lat},{prop.lng}")
-    lines.append(f"Ref {prop.code} · {company}")
+    lines.append(f"Ref {prop.code} · Reply here or call {company} to plan a site visit")
     return "\n".join(lines)
 
 

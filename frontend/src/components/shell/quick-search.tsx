@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { Building2, Search } from "lucide-react"
+import { formatPhone } from "@/lib/validate"
 import { useEffect, useState } from "react"
 import { Avatar } from "@/components/ui/avatar"
 import { SearchBox } from "@/components/ui/filters"
@@ -55,7 +56,7 @@ function Results({ onClose }: { onClose: () => void }) {
           {people.data.items.map((c) => (
             <button key={c.id} type="button" className={row} onClick={() => go(`/contacts/${c.id}`)}>
               <Avatar name={c.name} size={32} />
-              <span className="min-w-0"><span className="block truncate text-sm font-semibold">{c.name}</span><span className="block text-xs text-muted">{c.phone}</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold">{c.name}</span><span className="block text-xs text-muted">{formatPhone(c.phone)}</span></span>
             </button>
           ))}
         </section>

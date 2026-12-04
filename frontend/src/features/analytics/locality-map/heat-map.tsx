@@ -6,6 +6,7 @@ import { RAMP } from "@/components/charts/theme"
 import { inr } from "@/lib/format"
 import type { LocalityRow } from "../types"
 import { ATTRIBUTION, BASE_TILES, LABEL_TILES } from "@/lib/map/tiles"
+import { plural } from "@/lib/format"
 
 export type HeatMetric = "demand" | "supply" | "gap"
 
@@ -35,7 +36,7 @@ export default function HeatMap({ rows, metric }: { rows: LocalityRow[]; metric:
               <Tooltip direction="top" offset={[0, -6]}>
                 <div className="font-sans text-xs">
                   <p className="font-semibold">{r.name}</p>
-                  <p>{r.demand} buyers · {r.supply} listings</p>
+                  <p>{plural(r.demand, "buyer")} · {plural(r.supply, "listing")}</p>
                   {r.median_price && <p>Median {inr(r.median_price)}{r.price_per_sqft ? ` · ₹${r.price_per_sqft}/sq ft` : ""}</p>}
                 </div>
               </Tooltip>

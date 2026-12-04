@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn"
 import { when } from "@/lib/format"
 import type { Visit } from "@/types/api"
 import { ScheduleForm } from "./schedule-sheet"
+import { isPast, nowLocal } from "@/lib/validate"
 
 /** One visit, two things to change: how it went, and the plan itself. */
 export function VisitSheet({ visit, onClose }: { visit: Visit | null; onClose: () => void }) {
@@ -76,10 +77,10 @@ function OutcomeForm({ visit, onClose }: { visit: Visit; onClose: () => void }) 
         <Field label="Feedback"><Textarea value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Loved the balcony view" /></Field>
         <Field label="Objections"><Input value={form.objections} onChange={(e) => setForm({ ...form, objections: e.target.value })} placeholder="Price, parking, distance" /></Field>
         <Field label="Next action"><Input value={form.next_action} onChange={(e) => setForm({ ...form, next_action: e.target.value })} placeholder="Share two more options nearby" /></Field>
-        <Field label="Follow up on" hint="Creates a follow up automatically"><Input type="datetime-local" value={form.followup_at} onChange={(e) => setForm({ ...form, followup_at: e.target.value })} /></Field>
+        <Field label="Follow up on" hint="Creates a follow up automatically" error={isPast(form.followup_at) ? "Pick a future time" : undefined}><Input type="datetime-local" min={nowLocal()} value={form.followup_at} onChange={(e) => setForm({ ...form, followup_at: e.target.value })} /></Field>
         <SheetActions>
           {!visit.checked_in_at && <Button variant="secondary" icon={<LocateFixed className="h-4 w-4" />} loading={checkIn.isPending} onClick={doCheckIn}>Check in</Button>}
-          <Button loading={save.isPending} onClick={() => save.mutate({ ...form, interest: form.interest || null, followup_at: form.followup_at || null }, { onSuccess: onClose })}>Save outcome</Button>
+          <Button loading={save.isPending} disabled={isPast(form.followup_at)} onClick={() => save.mutate({ ...form, interest: form.interest || null, followup_at: form.followup_at || null }, { onSuccess: onClose })}>Save outcome</Button>
         </SheetActions>
       </div>
   )

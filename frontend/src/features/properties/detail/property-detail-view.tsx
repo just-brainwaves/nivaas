@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft, CalendarPlus, CheckCircle2, MapPin, Pencil, Sparkles, UserRound } from "lucide-react"
+import { ArrowLeft, CalendarPlus, CheckCircle2, MapPin, Pencil, ShieldCheck, Sparkles, UserRound } from "lucide-react"
 import { AnimatePresence } from "motion/react"
 import { useState } from "react"
 import { Reveal } from "@/components/motion/reveal"
@@ -18,6 +18,7 @@ import { ScheduleVisitSheet } from "@/features/visits/schedule-sheet"
 import { useApi, useWrite } from "@/lib/api/hooks"
 import { PROPERTY_STATUS, TRANSACTIONS } from "@/lib/labels"
 import { day, inr } from "@/lib/format"
+import { formatPhone } from "@/lib/validate"
 import type { Match, Property } from "@/types/api"
 import { PropertyCover } from "../cover"
 import { Gallery } from "./gallery"
@@ -142,23 +143,31 @@ export function PropertyDetailView({ id }: { id: number }) {
               </dl>
             </Card>
           </Reveal>
-          {p.owner && (
+          {(p.owner || p.seller_hidden) && (
             <Reveal delay={0.15}>
               <Card>
                 <CardHeader title="Owner" icon={<UserRound className="h-4 w-4" />} />
-                <Link href={`/contacts/${p.owner.id}`} className="flex items-center gap-3">
-                  <Avatar name={p.owner.name} size={40} />
-                  <div>
-                    <p className="text-sm font-semibold">{p.owner.name}</p>
-                    <p className="text-xs text-muted">{p.owner.phone}</p>
+                {p.seller_hidden ? (
+                  <div className="flex items-start gap-3 rounded-2xl bg-iris-50/70 p-3">
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-iris-500" />
+                    <p className="text-xs leading-relaxed text-ink-soft">Owner details and the exact address are visible only to {p.added_by.name}, who handles this seller, and to managers. Ask them to arrange visits and negotiation.</p>
                   </div>
-                </Link>
+                ) : p.owner && (
+                  <Link href={`/contacts/${p.owner.id}`} className="flex items-center gap-3">
+                    <Avatar name={p.owner.name} size={40} />
+                    <div>
+                      <p className="text-sm font-semibold">{p.owner.name}</p>
+                      <p className="text-xs text-muted">{formatPhone(p.owner.phone)}</p>
+                    </div>
+                  </Link>
+                )}
                 <p className="mt-4 text-xs text-muted">Listed by {p.added_by.name} on {day(p.created_at)}</p>
               </Card>
             </Reveal>
           )}
           {p.lat && p.lng && (
             <Reveal delay={0.2}>
+              {p.seller_hidden && <p className="mb-2 text-xs text-muted">Pin shows the locality, not the exact building.</p>}
               <PropertyMap height={240} pins={[{ id: p.id, code: p.code, title: p.title, lat: p.lat, lng: p.lng, price: p.transaction === "sale" ? p.asking_price : p.rent ?? 0, transaction: p.transaction, bhk: p.bhk, locality: p.locality.name, status: p.status }]} />
             </Reveal>
           )}

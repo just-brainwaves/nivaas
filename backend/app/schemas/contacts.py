@@ -1,13 +1,16 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app.core.validators import Area, Count, Email, Mobile, Money, OptionalMobile, Percent, Text, ordered
 
 from app.schemas.common import Schema, UserBrief
 
 
 class ContactBase(BaseModel):
     name: str = Field(min_length=2, max_length=120)
-    phone: str = Field(min_length=8, max_length=20)
+    phone: str
     alt_phone: str = ""
     email: str = ""
     whatsapp: str = ""
@@ -26,7 +29,22 @@ class ContactBase(BaseModel):
 
 
 class ContactIn(ContactBase):
-    pass
+    name: Text = Field(min_length=2, max_length=120)
+    phone: Mobile
+    alt_phone: OptionalMobile = ""
+    email: Email = ""
+    whatsapp: OptionalMobile = ""
+    address: Text = Field(default="", max_length=300)
+    company: Text = Field(default="", max_length=120)
+    source: str = Field(default="walk_in", pattern="^[a-z_]{2,30}$")
+    partner_share_pct: Percent | None = None
+    notes: str = Field(default="", max_length=4000)
+
+    @model_validator(mode="after")
+    def _roles(self):
+        if not (self.is_buyer or self.is_seller or self.is_partner):
+            raise ValueError("Mark the contact as a buyer, seller or partner")
+        return self
 
 
 class ContactPatch(BaseModel):
@@ -66,7 +84,21 @@ class RequirementBase(BaseModel):
 
 
 class RequirementIn(RequirementBase):
-    pass
+    label: Text = Field(default="", max_length=120)
+    budget_min: Money | None = None
+    budget_max: Money | None = None
+    bhk_min: Annotated[int, Field(ge=1, le=10)] | None = None
+    bhk_max: Annotated[int, Field(ge=1, le=10)] | None = None
+    area_min: Area | None = None
+    area_max: Area | None = None
+    notes: str = Field(default="", max_length=4000)
+
+    @model_validator(mode="after")
+    def _ranges(self):
+        ordered(self.budget_min, self.budget_max, "budget")
+        ordered(self.bhk_min, self.bhk_max, "BHK")
+        ordered(self.area_min, self.area_max, "area")
+        return self
 
 
 class RequirementOut(RequirementBase, Schema):

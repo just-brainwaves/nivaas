@@ -9,6 +9,7 @@ import { EditButton } from "@/components/ui/edit-button"
 import { PRIORITY, SOURCES, label } from "@/lib/labels"
 import { ago, plural } from "@/lib/format"
 import type { Contact } from "@/types/api"
+import { formatPhone } from "@/lib/validate"
 
 const STATUS_TONE = { new: "sky", active: "iris", converted: "mint", lost: "rose", inactive: "slate" } as const
 
@@ -24,7 +25,7 @@ export function ContactRow({ contact: c, index, onEdit }: { contact: Contact; in
             {c.company && <span className="truncate text-xs text-muted">{c.company}</span>}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
-            <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {c.phone}</span>
+            <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {formatPhone(c.phone)}</span>
             <span>{label(SOURCES, c.source)}</span>
             {c.requirement_count > 0 && <span className="flex items-center gap-1"><ListChecks className="h-3 w-3" /> {plural(c.requirement_count, "requirement")}</span>}
             {c.property_count > 0 && <span className="flex items-center gap-1"><Building2 className="h-3 w-3" /> {plural(c.property_count, "property", "properties")}</span>}

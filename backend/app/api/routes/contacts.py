@@ -112,8 +112,6 @@ def update_contact(contact_id: int, body: dict, db: Session = Depends(get_db), u
     body.pop("assigned_to_id", None)  # ownership moves through /assign, which checks its own permission
     if "phone" in body:
         body["phone"] = svc.normalize_phone(body["phone"])
-        if len(body["phone"]) < 8:
-            raise bad_request("Enter a valid phone number")
     phone_changed = "phone" in body and body["phone"] != contact.phone
     email_changed = bool(body.get("email")) and body["email"].lower() != contact.email.lower()
     if phone_changed and svc.find_existing(db, body["phone"], exclude_id=contact.id):

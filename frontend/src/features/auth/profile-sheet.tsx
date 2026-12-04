@@ -6,9 +6,11 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Field, Input } from "@/components/ui/field"
 import { Grid } from "@/components/ui/form-section"
+import { PhoneInput } from "@/components/ui/phone-input"
 import { Sheet, SheetActions } from "@/components/ui/sheet"
 import { ACCENTS } from "@/features/team/employee-sheet"
 import { request } from "@/lib/api/client"
+import { digitsOnly, phoneError } from "@/lib/validate"
 import type { Me } from "@/types/api"
 import { useAuth } from "./store"
 
@@ -25,7 +27,7 @@ function ProfileForm({ user, onClose }: { user: Me; onClose: () => void }) {
   const client = useQueryClient()
   const setUser = useAuth((s) => s.setUser)
   const [saving, setSaving] = useState(false)
-  const [f, setF] = useState({ name: user.name, phone: user.phone ?? "", title: user.title, accent: user.accent, current_password: "", new_password: "" })
+  const [f, setF] = useState({ name: user.name, phone: digitsOnly(user.phone ?? ""), title: user.title, accent: user.accent, current_password: "", new_password: "" })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
 
   async function save() {
@@ -47,8 +49,8 @@ function ProfileForm({ user, onClose }: { user: Me; onClose: () => void }) {
   return (
     <div className="space-y-4">
       <Grid cols={2}>
-        <Field label="Full name"><Input value={f.name} onChange={set("name")} autoComplete="name" /></Field>
-        <Field label="Phone"><Input value={f.phone} onChange={set("phone")} inputMode="tel" maxLength={20} /></Field>
+        <Field label="Full name"><Input value={f.name} onChange={set("name")} autoComplete="name" maxLength={120} /></Field>
+        <Field label="Mobile number" error={f.phone.length === 10 ? phoneError(f.phone, false) : f.phone ? "Enter all 10 digits" : undefined}><PhoneInput value={f.phone} placeholder="Optional" onChange={(phone) => setF((x) => ({ ...x, phone }))} /></Field>
         <Field label="Job title"><Input value={f.title} onChange={set("title")} maxLength={80} /></Field>
         <Field label="Email"><Input value={user.email} disabled /></Field>
       </Grid>
@@ -66,7 +68,7 @@ function ProfileForm({ user, onClose }: { user: Me; onClose: () => void }) {
       </div>
       <SheetActions>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button loading={saving} disabled={f.name.trim().length < 2 || (!!f.new_password && (f.new_password.length < 6 || !f.current_password))} onClick={save}>Save changes</Button>
+        <Button loading={saving} disabled={f.name.trim().length < 2 || !!phoneError(f.phone, false) || (!!f.new_password && (f.new_password.length < 6 || !f.current_password))} onClick={save}>Save changes</Button>
       </SheetActions>
     </div>
   )

@@ -8,6 +8,7 @@ from app.core.clock import day_bounds, now, today
 from app.core.database import get_db
 from app.core.deps import current_user
 from app.core.errors import forbidden
+from app.core.validators import ensure_future
 from app.core.lookup import get_or_404, reject_nulls
 from app.core.scope import apply_scope, can_touch, check_assignee
 from app.models.pipeline import FollowUp, Lead
@@ -90,6 +91,7 @@ def update_followup(followup_id: int, body: FollowUpPatch, db: Session = Depends
         raise forbidden()
     changes = body.model_dump(exclude_unset=True)
     reject_nulls(FollowUp, changes)
+    ensure_future(changes.get("due_at"), item.due_at)
     check_assignee(db, user, changes.get("user_id"), item.user_id)
     newly_done = changes.get("status") == "done" and item.status != "done"
     for key, value in changes.items():

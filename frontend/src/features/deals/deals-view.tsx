@@ -16,7 +16,7 @@ import { useCan } from "@/features/auth/store"
 import { useApi, useWrite } from "@/lib/api/hooks"
 import { DEAL_STAGES } from "@/lib/labels"
 import { cn } from "@/lib/cn"
-import { inr, shortDay } from "@/lib/format"
+import { inr, plural, shortDay } from "@/lib/format"
 import type { Deal } from "@/types/api"
 import { DealSheet } from "./deal-sheet"
 
@@ -74,7 +74,7 @@ export function DealsView() {
         eyebrow="Pipeline"
         title="Deal"
         accent="pipeline"
-        description={data ? `${data.length} deals worth ${inr(total)} in this view.` : "From first interest to closing, every negotiation in one board."}
+        description={data ? `${plural(data.length, "deal")} worth ${inr(total)} in this view.` : "From first interest to closing, every negotiation in one board."}
         actions={
           <>
             <Segmented size="sm" value={view} onChange={setView} options={[{ value: "open", label: "Open" }, { value: "closed", label: "Closed" }, { value: "lost", label: "Lost" }]} />

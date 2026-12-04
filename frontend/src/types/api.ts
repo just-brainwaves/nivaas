@@ -91,6 +91,7 @@ export type Property = {
   created_at: string
   updated_at: string
   match_count: number | null
+  seller_hidden?: boolean
 }
 
 export type PropertyBrief = Pick<Property, "id" | "code" | "title" | "asking_price" | "rent" | "transaction" | "bhk" | "status" | "images" | "locality_id">

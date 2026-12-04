@@ -18,7 +18,15 @@ export class NetworkError extends Error {
 
 function readable(detail: unknown): string {
   if (typeof detail === "string") return detail
-  if (Array.isArray(detail)) return detail.map((d) => d?.msg ?? "Invalid value").join(", ")
+  if (Array.isArray(detail)) {
+    const lines = detail.map((d) => {
+      const msg = String(d?.msg ?? "Invalid value").replace(/^Value error, /, "")
+      const field = Array.isArray(d?.loc) ? d.loc[d.loc.length - 1] : null
+      const name = typeof field === "string" && field !== "body" ? field.replaceAll("_", " ") : ""
+      return name && !msg.toLowerCase().startsWith(name) ? `${name[0].toUpperCase()}${name.slice(1)}: ${msg}` : msg
+    })
+    return [...new Set(lines)].join(". ")
+  }
   if (detail && typeof detail === "object" && "message" in detail) return String((detail as { message: string }).message)
   return "Something went wrong"
 }

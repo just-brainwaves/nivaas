@@ -11,6 +11,7 @@ import { useCategories, useLocalities } from "@/features/masters/hooks"
 import { useWrite } from "@/lib/api/hooks"
 import { FURNISHING, ZONES } from "@/lib/labels"
 import { inr } from "@/lib/format"
+import { rangeError } from "@/lib/validate"
 import type { Requirement } from "@/types/api"
 
 const MUST = [
@@ -60,6 +61,16 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
   })
 
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD((x) => ({ ...x, [k]: e.target.value }))
+  const per = d.transaction === "sale" ? "" : " per month"
+  const errors = {
+    budget: rangeError(d.budget_min, d.budget_max, "Budget") ?? (d.must_have.includes("budget") && !d.budget_max ? "Budget is a must have, so enter the top budget" : undefined),
+    bhk: rangeError(d.bhk_min, d.bhk_max, "BHK") ?? ([d.bhk_min, d.bhk_max].some((v) => v !== "" && (Number(v) < 1 || Number(v) > 10 || !Number.isInteger(Number(v)))) ? "BHK must be a whole number from 1 to 10" : undefined),
+    area: rangeError(d.area_min, d.area_max, "Area"),
+    locality: d.must_have.includes("locality") && !d.locality_ids.length ? "Location is a must have, so pick at least one locality" : undefined,
+    category: d.must_have.includes("category") && !d.category_id ? "Property type is a must have, so pick a type" : undefined,
+    bhkMust: d.must_have.includes("bhk") && !d.bhk_min && !d.bhk_max ? "BHK is a must have, so enter a BHK" : undefined,
+  }
+  const firstError = Object.values(errors).find(Boolean)
   const nearby = new Set(d.locality_ids.flatMap((id) => localities.find((l) => l.id === id)?.neighbor_ids ?? []))
 
   return (
@@ -69,20 +80,20 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
           <Field label="Looking to">
             <Select value={d.transaction} onChange={set("transaction")}><option value="sale">Buy</option><option value="rent">Rent</option><option value="lease">Lease</option></Select>
           </Field>
-          <Field label="Property type">
+          <Field label="Property type" error={errors.category}>
             <Select value={d.category_id} onChange={set("category_id")}><option value="">Any type</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           </Field>
-          <Field label="Budget from (₹)" hint={d.budget_min ? inr(Number(d.budget_min)) : undefined}><Input type="number" value={d.budget_min} onChange={set("budget_min")} /></Field>
-          <Field label="Budget up to (₹)" hint={d.budget_max ? inr(Number(d.budget_max)) : undefined}><Input type="number" value={d.budget_max} onChange={set("budget_max")} /></Field>
-          <Field label="BHK from"><Input type="number" value={d.bhk_min} onChange={set("bhk_min")} /></Field>
-          <Field label="BHK up to"><Input type="number" value={d.bhk_max} onChange={set("bhk_max")} /></Field>
+          <Field label={`Budget from (₹${per})`} hint={d.budget_min ? inr(Number(d.budget_min)) : "Optional"}><Input type="number" min={0} inputMode="numeric" value={d.budget_min} onChange={set("budget_min")} /></Field>
+          <Field label={`Budget up to (₹${per})`} error={errors.budget} hint={d.budget_max ? inr(Number(d.budget_max)) : undefined}><Input type="number" min={0} inputMode="numeric" value={d.budget_max} onChange={set("budget_max")} /></Field>
+          <Field label="BHK from"><Input type="number" min={1} max={10} step={1} value={d.bhk_min} onChange={set("bhk_min")} /></Field>
+          <Field label="BHK up to" error={errors.bhk ?? errors.bhkMust}><Input type="number" min={1} max={10} step={1} value={d.bhk_max} onChange={set("bhk_max")} /></Field>
           <Field label="Furnishing"><Select value={d.furnishing} onChange={set("furnishing")}>{Object.entries(FURNISHING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-          <Field label="Area from (sq ft)"><Input type="number" value={d.area_min} onChange={set("area_min")} /></Field>
-          <Field label="Area up to (sq ft)"><Input type="number" value={d.area_max} onChange={set("area_max")} /></Field>
+          <Field label="Area from (sq ft)"><Input type="number" min={0} value={d.area_min} onChange={set("area_min")} /></Field>
+          <Field label="Area up to (sq ft)" error={errors.area}><Input type="number" min={0} value={d.area_max} onChange={set("area_max")} /></Field>
           <Field label="Floor preference"><Select value={d.floor_pref} onChange={set("floor_pref")}><option value="any">Any</option><option value="low">Lower floors</option><option value="high">Higher floors</option></Select></Field>
         </Grid>
 
-        <Field label="Preferred localities" hint={nearby.size ? `Nearby areas such as ${[...nearby].slice(0, 3).map((id) => localities.find((l) => l.id === id)?.name).join(", ")} also score partially` : "Pick one or more areas"}>
+        <Field label="Preferred localities" error={errors.locality} hint={nearby.size ? `Nearby areas such as ${[...nearby].slice(0, 3).map((id) => localities.find((l) => l.id === id)?.name).join(", ")} also score partially` : "Pick one or more areas"}>
           <div className="space-y-3 rounded-2xl border border-line bg-white/60 p-3">
             {ZONES.map((zone) => (
               <div key={zone}>
@@ -103,12 +114,13 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
         {initial && <Toggle checked={d.is_active} onChange={(v) => setD((x) => ({ ...x, is_active: v }))} label="Still looking (off stops matching)" />}
         <Grid cols={2}>
           <Field label="Timeline"><Select value={d.timeline} onChange={set("timeline")}><option value="immediate">Immediately</option><option value="1_month">Within a month</option><option value="3_months">Within 3 months</option><option value="6_months">Within 6 months</option></Select></Field>
-          <Field label="Payment"><Select value={d.payment_mode} onChange={set("payment_mode")}><option value="loan">Home loan</option><option value="self">Self funded</option></Select></Field>
+          {d.transaction === "sale" && <Field label="Payment"><Select value={d.payment_mode} onChange={set("payment_mode")}><option value="loan">Home loan</option><option value="self">Self funded</option></Select></Field>}
         </Grid>
         <Field label="Anything else"><Textarea value={d.notes} onChange={set("notes")} /></Field>
         <SheetActions>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button icon={<Target className="h-4 w-4" />} loading={save.isPending} onClick={async () => { await save.mutateAsync(d); onClose() }}>Save and match</Button>
+          {firstError && <p className="mr-auto text-xs text-rose-600">{firstError}</p>}
+          <Button icon={<Target className="h-4 w-4" />} disabled={!!firstError} loading={save.isPending} onClick={async () => { await save.mutateAsync(d); onClose() }}>Save and match</Button>
         </SheetActions>
       </div>
   )
