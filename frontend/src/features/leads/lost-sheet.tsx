@@ -22,7 +22,7 @@ function LostForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const move = useMoveLead()
   return (
     <div>
-      <Field label="Reason"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Budget mismatch" maxLength={120} /></Field>
+      <Field label="Reason"><Input voice value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Budget mismatch" maxLength={120} /></Field>
       <div className="mt-3 flex flex-wrap gap-2">
         {LOST_REASONS.map((r) => <button key={r} type="button" onClick={() => setReason(r)} className="rounded-full bg-ink/5 px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-ink/10">{r}</button>)}
       </div>

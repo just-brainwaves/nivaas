@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { motion } from "motion/react"
-import { ArrowUpRight, Check, Database, Sparkles, Volume2, X } from "lucide-react"
+import { ArrowUpRight, Check, Database, Volume2, X } from "lucide-react"
+import { VaastuMark } from "@/components/brand/vaastu-mark"
 import { useState } from "react"
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts"
 import { ChartTooltip, Legend } from "@/components/charts/parts"
@@ -61,8 +62,8 @@ export function ReplyCard({ entry, onReplay, onConfirm, onCancel }: { entry: Ass
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3">
-      <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[conic-gradient(from_180deg,#5b4cf0,#9b6cf7,#f47230,#5b4cf0)] text-white shadow-[var(--shadow-glow)]">
-        <Sparkles className="h-4 w-4" />
+      <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#fdf8ef] p-1 shadow-[var(--shadow-glow)] ring-1 ring-sun-100" title="Vaastu AI">
+        <VaastuMark className="h-full w-full" />
       </span>
       <div className="glass min-w-0 max-w-2xl flex-1 rounded-3xl rounded-tl-lg p-4">
         <p className="text-[15px] leading-relaxed text-ink" lang={entry.lang}>{entry.reply}</p>

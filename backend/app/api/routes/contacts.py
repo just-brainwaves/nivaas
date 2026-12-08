@@ -80,11 +80,13 @@ def create_contact(body: ContactIn, attach: bool = False, db: Session = Depends(
             if getattr(body, flag):
                 setattr(existing, flag, True)
         svc.ensure_lead(db, existing, user)
+        if body.requirement:
+            svc.add_requirement(db, existing, user, body.requirement.model_dump())
         audit.record(db, user, "attach_role", "contact", existing.id)
         db.commit()
         return svc.present(db, existing)
 
-    data = body.model_dump()
+    data = body.model_dump(exclude={"requirement"})
     data["phone"] = svc.normalize_phone(body.phone)
     data["assigned_to_id"] = body.assigned_to_id or user.id
     contact = Contact(**data, code=codes.next_code(db, Contact, "contact"), created_by_id=user.id)
@@ -92,6 +94,8 @@ def create_contact(body: ContactIn, attach: bool = False, db: Session = Depends(
     db.flush()
     if contact.is_buyer:
         svc.create_lead_for(db, contact, user)
+    if body.requirement:
+        svc.add_requirement(db, contact, user, body.requirement.model_dump())
     if contact.assigned_to_id != user.id:
         notify.push(db, contact.assigned_to_id, f"New customer assigned: {contact.name}", link=f"/buyers/{contact.id}", kind="lead")
     audit.record(db, user, "create", "contact", contact.id, name=contact.name)

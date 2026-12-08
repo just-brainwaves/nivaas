@@ -2,6 +2,7 @@ import { Bath, BedDouble, Building, Calendar, Car, Compass, Layers, Maximize2, S
 import type { ReactNode } from "react"
 import { FURNISHING, label } from "@/lib/labels"
 import type { Property } from "@/types/api"
+import { has, kindOf, labelFor, type SpecField } from "../kinds"
 
 function Fact({ icon, title, value }: { icon: ReactNode; title: string; value: ReactNode }) {
   return (
@@ -16,17 +17,23 @@ function Fact({ icon, title, value }: { icon: ReactNode; title: string; value: R
 }
 
 export function Facts({ p }: { p: Property }) {
+  const kind = kindOf(p.category)
+  const on = (f: SpecField) => has(kind, f)
+  const sqft = (v: number) => `${Math.round(v).toLocaleString("en-IN")} sq ft`
+  const floorText = p.floor === 0 ? (p.total_floors ? `Ground of ${p.total_floors}` : "Ground") : p.total_floors ? `${p.floor} of ${p.total_floors}` : `${p.floor}`
   const facts = [
-    p.bhk && { icon: <BedDouble className="h-4 w-4" />, title: "Configuration", value: `${p.bhk} BHK` },
-    p.bathrooms && { icon: <Bath className="h-4 w-4" />, title: "Bathrooms", value: p.bathrooms },
-    p.carpet_area && { icon: <Maximize2 className="h-4 w-4" />, title: "Carpet area", value: `${Math.round(p.carpet_area)} sq ft` },
-    p.super_area && { icon: <Layers className="h-4 w-4" />, title: "Super built up", value: `${Math.round(p.super_area)} sq ft` },
-    p.plot_area && { icon: <Trees className="h-4 w-4" />, title: "Plot area", value: `${Math.round(p.plot_area)} sq ft` },
-    p.floor !== null && { icon: <Building className="h-4 w-4" />, title: "Floor", value: p.floor === 0 ? (p.total_floors ? `Ground of ${p.total_floors}` : "Ground") : p.total_floors ? `${p.floor} of ${p.total_floors}` : `${p.floor}` },
-    { icon: <Car className="h-4 w-4" />, title: "Parking", value: p.parking ? `${p.parking} covered` : "None" },
-    { icon: <Sofa className="h-4 w-4" />, title: "Furnishing", value: label(FURNISHING, p.furnishing) },
-    p.facing && { icon: <Compass className="h-4 w-4" />, title: "Facing", value: p.facing },
-    { icon: <Calendar className="h-4 w-4" />, title: "Possession", value: p.construction === "ready" ? `Ready${p.age_years ? `, ${p.age_years} yrs old` : ""}` : "Under construction" },
+    on("bhk") && p.bhk && { icon: <BedDouble className="h-4 w-4" />, title: "Configuration", value: `${p.bhk} BHK` },
+    on("bathrooms") && p.bathrooms && { icon: <Bath className="h-4 w-4" />, title: labelFor(kind, "bathrooms"), value: p.bathrooms },
+    on("carpet_area") && p.carpet_area && { icon: <Maximize2 className="h-4 w-4" />, title: "Carpet area", value: sqft(p.carpet_area) },
+    on("builtup_area") && p.builtup_area && { icon: <Layers className="h-4 w-4" />, title: kind === "industrial" ? "Shed area" : "Built up area", value: sqft(p.builtup_area) },
+    p.super_area && on("carpet_area") && { icon: <Layers className="h-4 w-4" />, title: "Super built up", value: sqft(p.super_area) },
+    on("plot_area") && p.plot_area && { icon: <Trees className="h-4 w-4" />, title: kind === "agri" ? "Land area" : "Plot area", value: kind === "agri" && p.plot_area >= 43560 ? `${(p.plot_area / 43560).toFixed(1)} acres` : sqft(p.plot_area) },
+    on("floor") && p.floor !== null && { icon: <Building className="h-4 w-4" />, title: "Floor", value: floorText },
+    !on("floor") && on("total_floors") && p.total_floors && { icon: <Building className="h-4 w-4" />, title: labelFor(kind, "total_floors"), value: p.total_floors },
+    on("parking") && { icon: <Car className="h-4 w-4" />, title: "Parking", value: p.parking ? `${p.parking} covered` : "None" },
+    on("furnishing") && { icon: <Sofa className="h-4 w-4" />, title: "Furnishing", value: label(FURNISHING, p.furnishing) },
+    on("facing") && p.facing && { icon: <Compass className="h-4 w-4" />, title: "Facing", value: p.facing },
+    on("construction") && { icon: <Calendar className="h-4 w-4" />, title: "Possession", value: p.construction === "ready" ? `Ready${p.age_years ? `, ${p.age_years} ${p.age_years === 1 ? "yr" : "yrs"} old` : ""}` : "Under construction" },
   ].filter(Boolean) as { icon: ReactNode; title: string; value: ReactNode }[]
 
   return (

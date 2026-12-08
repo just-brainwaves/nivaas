@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     whatsapp_app_secret: str | None = None
     whatsapp_api_version: str = "v21.0"
 
+    media_dir: str = "./media"
+    max_image_mb: int = 12
+    max_video_mb: int = 60
+
     seed_demo_data: bool = True
     owner_email: str = "owner@nivaas.app"
     owner_password: str = "nivaas123"

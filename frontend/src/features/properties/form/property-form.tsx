@@ -16,8 +16,11 @@ import { FURNISHING, ZONES } from "@/lib/labels"
 import { inr } from "@/lib/format"
 import { formatPhone, pincodeError } from "@/lib/validate"
 import type { Contact, Page, Property } from "@/types/api"
-import { AMENITIES, toDraft, toPayload, type PropertyDraft } from "./defaults"
+import { toDraft, toPayload, type PropertyDraft } from "./defaults"
 import { PhotosField } from "./photos-field"
+import { ALL_SPEC_FIELDS, has, KINDS, kindOf, labelFor, type SpecField } from "../kinds"
+
+const FACINGS = ["East", "West", "North", "South", "North East", "North West", "South East", "South West"]
 
 type Dupe = { id: number; code: string; title: string }
 
@@ -37,6 +40,11 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
   })
   const category = categories.find((c) => String(c.id) === draft.category_id)
   const isSale = draft.transaction === "sale"
+  const kind = kindOf(category)
+  const show = (f: SpecField) => has(kind, f)
+  const L = (f: SpecField) => labelFor(kind, f)
+  // Keep anything already saved so editing an older listing never silently drops a tag
+  const amenityOptions = [...new Set([...KINDS[kind].amenities, ...draft.amenities])]
   const hidden = !!initial?.seller_hidden
   const num = (k: keyof PropertyDraft) => (draft[k] === "" || draft[k] == null ? null : Number(draft[k]))
   const errors: Partial<Record<string, string>> = {}
@@ -59,6 +67,7 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
   if (isSale && expected !== null && asking !== null && expected > asking) errors.expected_price = "Higher than the asking price"
   const carpet = num("carpet_area"), built = num("builtup_area")
   if (carpet !== null && built !== null && carpet > built) errors.builtup_area = "Smaller than the carpet area"
+  for (const f of ALL_SPEC_FIELDS) if (!show(f)) delete errors[f]
   const pinError = pincodeError(draft.pincode.trim())
   if (pinError) errors.pincode = pinError
   const [tried, setTried] = useState(false)
@@ -75,6 +84,9 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
     try {
       const path = initial ? `/properties/${initial.id}` : `/properties${force ? "?force=true" : ""}`
       const payload = toPayload(draft)
+      // Fields that do not apply to this type are cleared, so a flat turned into land loses its BHK
+      for (const f of ALL_SPEC_FIELDS) if (!show(f)) payload[f] = f === "lift" ? false : f === "parking" ? 0 : f === "furnishing" ? "unfurnished" : f === "construction" ? "ready" : f === "facing" ? "" : null
+      if (!show("age_years") || draft.construction !== "ready") payload.age_years = null
       if (!seeFloor) { delete payload.floor_price; delete payload.expected_price }
       if (hidden) for (const k of ["owner_id", "address", "landmarks", "brokerage_terms", "lat", "lng"]) delete payload[k]
       const result = await send<Property>(initial ? "PATCH" : "POST", path, payload, { label: `Property ${draft.title}`, invalidate: ["properties"] })
@@ -132,33 +144,41 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
           <Field label="Society or project"><Input {...bind("society")} /></Field>
           <Field label="PIN code" hint="Filled from the locality if left blank" error={err("pincode") ?? (draft.pincode.length === 6 ? errors.pincode : undefined)}><Input inputMode="numeric" maxLength={6} value={draft.pincode} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></Field>
           {!hidden && <Field label="Full address" className="sm:col-span-2"><Input maxLength={300} {...bind("address")} /></Field>}
-          {!hidden && <Field label="Nearby landmarks"><Input {...bind("landmarks")} /></Field>}
+          {!hidden && <Field label="Nearby landmarks"><Input voice {...bind("landmarks")} /></Field>}
         </Grid>
       </FormSection>
 
-      <FormSection index={2} title="Specifications" icon={<Ruler className="h-4 w-4" />}>
+      <FormSection index={2} title="Specifications" hint={category ? `Fields for ${category.name.toLowerCase()}` : "Pick a property type first to see the right fields"} icon={<Ruler className="h-4 w-4" />}>
         <Grid cols={4}>
-          {(category?.has_bhk ?? true) && <Field label="BHK" error={err("bhk")}><Input type="number" min={1} max={10} step={1} {...bind("bhk")} /></Field>}
-          <Field label="Bathrooms" error={err("bathrooms")}><Input type="number" min={0} {...bind("bathrooms")} /></Field>
-          <Field label="Carpet area (sq ft)"><Input type="number" min={0} {...bind("carpet_area")} /></Field>
-          <Field label="Built up area (sq ft)" error={err("builtup_area")}><Input type="number" min={0} {...bind("builtup_area")} /></Field>
-          <Field label="Plot area (sq ft)"><Input type="number" min={0} {...bind("plot_area")} /></Field>
-          <Field label="Floor" hint="0 for ground" error={err("floor") ?? errors.floor}><Input type="number" min={-3} step={1} {...bind("floor")} /></Field>
-          <Field label="Total floors" error={err("total_floors")}><Input type="number" min={0} step={1} {...bind("total_floors")} /></Field>
-          <Field label="Parking spots" error={err("parking")}><Input type="number" min={0} {...bind("parking")} /></Field>
-          <Field label="Furnishing">
-            <Select {...bind("furnishing")}>{Object.entries(FURNISHING).filter(([k]) => k !== "any").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
-          </Field>
-          <Field label="Construction">
-            <Select {...bind("construction")}><option value="ready">Ready to move</option><option value="under_construction">Under construction</option></Select>
-          </Field>
-          {draft.construction === "ready" && <Field label="Age (years)" error={err("age_years")}><Input type="number" min={0} max={150} {...bind("age_years")} /></Field>}
-          <Field label="Facing"><Input placeholder="East" {...bind("facing")} /></Field>
+          {show("bhk") && <Field label={L("bhk")} error={err("bhk")}><Input type="number" min={1} max={10} step={1} {...bind("bhk")} /></Field>}
+          {show("bathrooms") && <Field label={L("bathrooms")} error={err("bathrooms")}><Input type="number" min={0} {...bind("bathrooms")} /></Field>}
+          {show("carpet_area") && <Field label={L("carpet_area")}><Input type="number" min={0} {...bind("carpet_area")} /></Field>}
+          {show("builtup_area") && <Field label={L("builtup_area")} error={err("builtup_area")}><Input type="number" min={0} {...bind("builtup_area")} /></Field>}
+          {show("plot_area") && <Field label={L("plot_area")} hint={KINDS[kind].areaHint} className={KINDS[kind].areaHint ? "sm:col-span-2" : undefined}><Input type="number" min={0} {...bind("plot_area")} /></Field>}
+          {show("floor") && <Field label={L("floor")} hint="0 for ground" error={err("floor") ?? errors.floor}><Input type="number" min={-3} step={1} {...bind("floor")} /></Field>}
+          {show("total_floors") && <Field label={L("total_floors")} error={err("total_floors")}><Input type="number" min={0} step={1} {...bind("total_floors")} /></Field>}
+          {show("parking") && <Field label={L("parking")} error={err("parking")}><Input type="number" min={0} {...bind("parking")} /></Field>}
+          {show("furnishing") && (
+            <Field label={L("furnishing")}>
+              <Select {...bind("furnishing")}>{Object.entries(FURNISHING).filter(([k]) => k !== "any").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+            </Field>
+          )}
+          {show("construction") && (
+            <Field label={L("construction")}>
+              <Select {...bind("construction")}><option value="ready">Ready to move</option><option value="under_construction">Under construction</option></Select>
+            </Field>
+          )}
+          {show("age_years") && draft.construction === "ready" && <Field label={L("age_years")} error={err("age_years")}><Input type="number" min={0} max={150} {...bind("age_years")} /></Field>}
+          {show("facing") && (
+            <Field label={L("facing")}>
+              <Select {...bind("facing")}><option value="">Not sure</option>{FACINGS.map((d) => <option key={d}>{d}</option>)}</Select>
+            </Field>
+          )}
         </Grid>
         <div className="mt-5 space-y-3">
-          <Toggle checked={draft.lift} onChange={(lift) => set({ lift })} label="Lift available" />
-          <p className="pt-2 text-xs font-semibold text-ink-soft">Amenities</p>
-          <PickChips options={AMENITIES} value={draft.amenities} onChange={(amenities) => set({ amenities })} />
+          {show("lift") && <Toggle checked={draft.lift} onChange={(lift) => set({ lift })} label="Lift available" />}
+          <p className="pt-2 text-xs font-semibold text-ink-soft">{kind === "agri" ? "Land features" : kind === "plot" ? "Plot features" : "Amenities"}</p>
+          <PickChips options={amenityOptions} value={draft.amenities} onChange={(amenities) => set({ amenities })} />
         </div>
       </FormSection>
 
@@ -176,7 +196,7 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
               <Field label="Security deposit (₹)"><Input type="number" min={0} {...bind("deposit")} /></Field>
             </>
           )}
-          <Field label="Maintenance (₹ per month)"><Input type="number" min={0} {...bind("maintenance")} /></Field>
+          {show("maintenance") && <Field label="Maintenance (₹ per month)"><Input type="number" min={0} {...bind("maintenance")} /></Field>}
           {!hidden && <Field label="Brokerage terms" className="col-span-2"><Input placeholder="1% from each side" {...bind("brokerage_terms")} /></Field>}
         </Grid>
       </FormSection>

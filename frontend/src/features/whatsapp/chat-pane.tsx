@@ -6,6 +6,7 @@ import { ArrowLeft, Check, CheckCheck, CircleAlert, Send } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Avatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { VoiceButton } from "@/components/ui/voice-button"
 import { Skeleton } from "@/components/ui/feedback"
 import { useApi, useWrite } from "@/lib/api/hooks"
 import { cn } from "@/lib/cn"
@@ -82,6 +83,7 @@ export function ChatPane({ id, onBack }: { id: number; onBack: () => void }) {
             placeholder="Type a reply"
             className="max-h-32 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm focus:outline-none"
           />
+          <VoiceButton className="mb-1.5" onText={(t) => setText((v) => (v && !/\s$/.test(v) ? `${v} ${t}` : v + t))} />
           <Button size="icon" loading={reply.isPending} onClick={submit} aria-label="Send"><Send className="h-4 w-4" /></Button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { cn } from "@/lib/cn"
+import { isVideo } from "@/lib/validate"
 
 const SKIES = [
   ["#c9c2ff", "#ffe1d3"],
@@ -32,6 +33,13 @@ type CoverProps = { id: number; group?: string; className?: string; label?: stri
 export function PropertyCover(props: CoverProps) {
   const [failed, setFailed] = useState<string | null>(null)
   const { src, className, label } = props
+  if (src && failed !== src && isVideo(src)) {
+    return (
+      <div className={cn("relative overflow-hidden bg-ink", className)}>
+        <video src={`${src}#t=0.5`} muted playsInline preload="metadata" onError={() => setFailed(src)} className="absolute inset-0 h-full w-full object-cover" aria-label={label} />
+      </div>
+    )
+  }
   if (src && failed !== src) {
     return (
       <div className={cn("relative overflow-hidden bg-iris-50", className)}>

@@ -57,7 +57,7 @@ export function ScheduleForm({ onClose, contactId, propertyId, initial }: Omit<P
       )}
       {!propertyId && changing && <Field label="Property"><PropertyPicker value={property} onChange={(p) => setProperty(p.id)} /></Field>}
       <Field label="Date and time" error={atChanged && isPast(at) ? "This time has already passed" : undefined}><Input type="datetime-local" min={nowLocal()} value={at} onChange={(e) => setAt(e.target.value)} /></Field>
-      <Field label="Meeting point" hint="Defaults to the society name"><Input value={point} onChange={(e) => setPoint(e.target.value)} placeholder="Society gate" /></Field>
+      <Field label="Meeting point" hint="Defaults to the society name"><Input voice value={point} onChange={(e) => setPoint(e.target.value)} placeholder="Society gate" /></Field>
       {canAssign && (
         <Field label="Who goes along">
           <Select value={owner} onChange={(e) => setOwner(e.target.value)}>

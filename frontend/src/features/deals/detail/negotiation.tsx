@@ -84,7 +84,7 @@ export function Negotiation({ dealId, asking }: { dealId: number; asking: number
       {canEdit && <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Segmented size="sm" className="shrink-0 self-start" value={party} onChange={setParty} options={[{ value: "buyer", label: "Buyer" }, { value: "seller", label: "Seller" }]} />
         <Input type="number" placeholder="Offer amount in ₹" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <Input aria-label="Offer note" placeholder="Note (optional)" maxLength={240} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Input voice aria-label="Offer note" placeholder="Note (optional)" maxLength={240} value={note} onChange={(e) => setNote(e.target.value)} />
         {editing && <Button variant="ghost" onClick={reset}>Cancel</Button>}
         <Button loading={save.isPending} disabled={!amount} onClick={() => save.mutate({ party, amount: Number(amount), note }, { onSuccess: reset })}>{editing ? "Save" : "Record"}</Button>
       </div>}

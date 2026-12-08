@@ -10,11 +10,13 @@ import { Grid, PickChips } from "@/components/ui/form-section"
 import { PhoneInput } from "@/components/ui/phone-input"
 import { Sheet, SheetActions } from "@/components/ui/sheet"
 import { useCan } from "@/features/auth/store"
-import { useTeam } from "@/features/masters/hooks"
+import { useCategories, useLocalities, useTeam } from "@/features/masters/hooks"
+import { has, kindOf } from "@/features/properties/kinds"
+import { inr } from "@/lib/format"
 import { get } from "@/lib/api/client"
 import { send } from "@/lib/offline/outbox"
 import { SOURCES } from "@/lib/labels"
-import { digitsOnly, emailError, phoneError } from "@/lib/validate"
+import { digitsOnly, emailError, phoneError, rangeError } from "@/lib/validate"
 import type { Contact } from "@/types/api"
 
 type Role = "buyer" | "seller" | "partner"
@@ -45,6 +47,13 @@ function ContactForm({ onClose, role, initial, onSaved }: Props) {
   const [check, setCheck] = useState<{ digits: string; contact: Existing }>({ digits: "", contact: null })
   const [saving, setSaving] = useState(false)
   const [tried, setTried] = useState(false)
+  const captureNeed = !initial && role === "buyer"
+  const [need, setNeed] = useState({ transaction: "sale", category_id: "", budget_min: "", budget_max: "", bhk_min: "", bhk_max: "", locality_ids: [] as number[] })
+  const { categories } = useCategories()
+  const { localities } = useLocalities()
+  const needKind = kindOf(categories.find((c) => String(c.id) === need.category_id))
+  const needBhk = !need.category_id || has(needKind, "bhk")
+  const setNeedField = (k: keyof typeof need) => (e: { target: { value: string } }) => setNeed((n) => ({ ...n, [k]: e.target.value }))
   const { active } = useTeam()
   const canAssign = useCan("leads.assign")
 
@@ -57,6 +66,8 @@ function ContactForm({ onClose, role, initial, onSaved }: Props) {
     alt_phone: phoneError(form.alt_phone, false) ?? (form.alt_phone && form.alt_phone === form.phone ? "Same as the mobile number" : undefined),
     email: emailError(form.email),
     share: share !== null && (share < 0 || share > 100) ? "Between 0 and 100" : undefined,
+    budget: captureNeed ? (rangeError(need.budget_min, need.budget_max, "Budget") ?? (!need.budget_max ? "Enter the top budget so matching can start" : undefined)) : undefined,
+    bhk: captureNeed && needBhk ? rangeError(need.bhk_min, need.bhk_max, "BHK") : undefined,
     roles: form.is_buyer || form.is_seller || form.is_partner ? undefined : "Pick at least one role",
   }
   const invalid = Object.values(errors).some(Boolean)
@@ -78,6 +89,17 @@ function ContactForm({ onClose, role, initial, onSaved }: Props) {
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
+  function needPayload() {
+    const n = (x: string) => (x === "" ? null : Number(x))
+    const label = [needBhk && need.bhk_min ? `${need.bhk_min}${need.bhk_max && need.bhk_max !== need.bhk_min ? `-${need.bhk_max}` : ""} BHK` : null,
+      categories.find((c) => String(c.id) === need.category_id)?.name, need.transaction === "sale" ? "to buy" : "on rent"].filter(Boolean).join(" ")
+    return {
+      label, transaction: need.transaction, category_id: n(need.category_id), budget_min: n(need.budget_min), budget_max: n(need.budget_max),
+      bhk_min: needBhk ? n(need.bhk_min) : null, bhk_max: needBhk ? n(need.bhk_max || need.bhk_min) : null, locality_ids: need.locality_ids,
+      must_have: ["transaction", "budget", ...(need.locality_ids.length ? ["locality"] : [])],
+    }
+  }
+
   async function save(attach: boolean) {
     setTried(true)
     if (invalid && !attach) return
@@ -90,6 +112,7 @@ function ContactForm({ onClose, role, initial, onSaved }: Props) {
         whatsapp: form.whatsapp || form.phone,
         partner_share_pct: form.partner_share_pct ? Number(form.partner_share_pct) : null,
         assigned_to_id: form.assigned_to_id ? Number(form.assigned_to_id) : null,
+        ...(captureNeed ? { requirement: needPayload() } : {}),
       }
       const invalidate = ["contacts", "leads", "dashboard", "timeline", "deals", "followups", "visits", "properties"]
       const result = initial
@@ -147,6 +170,32 @@ function ContactForm({ onClose, role, initial, onSaved }: Props) {
             onChange={(labels) => setForm((f) => ({ ...f, is_buyer: labels.includes("Buyer"), is_seller: labels.includes("Seller"), is_partner: labels.includes("Partner") }))}
           />
         </Field>
+      )}
+      {captureNeed && (
+        <div className="space-y-3 rounded-2xl border border-iris-100 bg-iris-50/40 p-3.5">
+          <div>
+            <p className="text-sm font-semibold">What are they looking for?</p>
+            <p className="text-xs text-muted">Matching starts the moment you save. Add finer details later from their profile.</p>
+          </div>
+          <Grid cols={2}>
+            <Field label="Looking to">
+              <Select value={need.transaction} onChange={setNeedField("transaction")}><option value="sale">Buy</option><option value="rent">Rent</option><option value="lease">Lease</option></Select>
+            </Field>
+            <Field label="Property type">
+              <Select value={need.category_id} onChange={setNeedField("category_id")}><option value="">Any type</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+            </Field>
+            <Field label={`Budget from (₹${need.transaction === "sale" ? "" : " per month"})`} hint={need.budget_min ? inr(Number(need.budget_min)) : "Optional"}><Input type="number" min={0} inputMode="numeric" value={need.budget_min} onChange={setNeedField("budget_min")} /></Field>
+            <Field label={`Budget up to (₹${need.transaction === "sale" ? "" : " per month"})`} error={show("budget", need.budget_max)} hint={need.budget_max ? inr(Number(need.budget_max)) : undefined}><Input type="number" min={0} inputMode="numeric" value={need.budget_max} onChange={setNeedField("budget_max")} /></Field>
+            {needBhk && <Field label="BHK from"><Input type="number" min={1} max={10} step={1} value={need.bhk_min} onChange={setNeedField("bhk_min")} /></Field>}
+            {needBhk && <Field label="BHK up to" error={errors.bhk}><Input type="number" min={1} max={10} step={1} value={need.bhk_max} onChange={setNeedField("bhk_max")} placeholder={need.bhk_min || undefined} /></Field>}
+          </Grid>
+          <Field label="Preferred areas" hint="Optional. Nearby areas also score partially">
+            <div className="max-h-40 overflow-y-auto rounded-xl border border-line bg-white/70 p-2.5">
+              <PickChips options={localities.filter((l) => l.is_active).map((l) => l.name)} value={need.locality_ids.map((id) => localities.find((l) => l.id === id)?.name ?? "")}
+                onChange={(names) => setNeed((n) => ({ ...n, locality_ids: localities.filter((l) => names.includes(l.name)).map((l) => l.id) }))} />
+            </div>
+          </Field>
+        </div>
       )}
       <Field label="Address"><Input value={form.address} onChange={set("address")} maxLength={300} /></Field>
       <Field label="Notes"><Textarea value={form.notes} onChange={set("notes")} placeholder="What matters most to them" /></Field>

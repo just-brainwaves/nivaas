@@ -1,6 +1,9 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react"
+"use client"
+
+import { forwardRef, useImperativeHandle, useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react"
 import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/cn"
+import { appendTo, VoiceButton } from "./voice-button"
 
 const control =
   "w-full rounded-xl border border-line bg-white/80 px-3.5 text-sm text-ink placeholder:text-muted/70 transition " +
@@ -16,20 +19,33 @@ export function Field({ label, hint, error, children, className }: { label?: Rea
   )
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { leading?: ReactNode }>(
-  function Input({ className, leading, ...rest }, ref) {
-    if (!leading) return <input ref={ref} className={cn(control, "h-10", className)} {...rest} />
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { leading?: ReactNode; voice?: boolean }>(
+  function Input({ className, leading, voice, ...rest }, ref) {
+    const inner = useRef<HTMLInputElement>(null)
+    useImperativeHandle(ref, () => inner.current as HTMLInputElement)
+    const mic = voice && !rest.disabled ? <VoiceButton className="absolute top-1/2 right-1.5 -translate-y-1/2" onText={(t) => appendTo(inner.current, t)} /> : null
+    if (!leading && !mic) return <input ref={inner} className={cn(control, "h-10", className)} {...rest} />
     return (
       <div className="relative">
-        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">{leading}</span>
-        <input ref={ref} className={cn(control, "h-10 pl-9", className)} {...rest} />
+        {leading && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">{leading}</span>}
+        <input ref={inner} className={cn(control, "h-10", leading && "pl-9", mic && "pr-20", className)} {...rest} />
+        {mic}
       </div>
     )
   },
 )
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
-  return <textarea ref={ref} className={cn(control, "min-h-24 py-2.5 leading-relaxed", className)} {...rest} />
+/** Every multi line field gets voice typing. Pass voice={false} to turn it off. */
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { voice?: boolean }>(function Textarea({ className, voice = true, ...rest }, ref) {
+  const inner = useRef<HTMLTextAreaElement>(null)
+  useImperativeHandle(ref, () => inner.current as HTMLTextAreaElement)
+  if (!voice || rest.disabled || rest.readOnly) return <textarea ref={inner} className={cn(control, "min-h-24 py-2.5 leading-relaxed", className)} {...rest} />
+  return (
+    <div className="relative">
+      <textarea ref={inner} className={cn(control, "min-h-24 py-2.5 pb-10 leading-relaxed", className)} {...rest} />
+      <VoiceButton className="absolute right-2 bottom-2" onText={(t) => appendTo(inner.current, t)} />
+    </div>
+  )
 })
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, children, ...rest }, ref) {

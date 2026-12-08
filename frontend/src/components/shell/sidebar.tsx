@@ -53,7 +53,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                     <Icon className={cn("relative h-[18px] w-[18px] transition-colors", active ? "text-iris-500" : "text-muted group-hover:text-ink-soft")} />
                     <span className="relative">{item.label}</span>
                     {item.href === "/assistant" && (
-                      <span className="relative ml-auto rounded-full bg-gradient-to-r from-iris-500 to-coral-500 px-1.5 py-px text-[9px] font-bold text-white">AI</span>
+                      <span className="relative ml-auto rounded-full bg-gradient-to-r from-iris-500 to-coral-500 px-1.5 py-px text-[9px] font-bold text-white">Voice</span>
                     )}
                   </Link>
                 </li>

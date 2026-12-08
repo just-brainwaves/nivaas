@@ -45,3 +45,5 @@ export function formatPhone(p?: string | null) {
   if (!p) return ""
   return p.length === 10 ? `+91 ${p.slice(0, 5)} ${p.slice(5)}` : p
 }
+
+export const isVideo = (src: string) => /\.(mp4|mov|webm)(\?|#|$)/i.test(src)

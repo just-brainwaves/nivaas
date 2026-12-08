@@ -19,7 +19,7 @@ import { useSpeech } from "./use-speech"
 type Status = { voice: boolean; suggestions: Record<Lang, string[]> }
 type HistoryRow = { id: number; role: "user" | "assistant"; text: string; lang: Lang; intent: string } & Partial<AssistantReply>
 
-const GREETING: Record<Lang, string> = { gu: "નમસ્તે, આજે શું જાણવું છે?", hi: "नमस्ते, आज क्या जानना है?", en: "Hello, what would you like to know today?" }
+const GREETING: Record<Lang, string> = { gu: "નમસ્તે, હું વાસ્તુ AI છું", hi: "नमस्ते, मैं वास्तु AI हूँ", en: "Hello, I am Vaastu AI" }
 const uid = () => Math.random().toString(36).slice(2)
 
 export function AssistantView() {
@@ -116,7 +116,10 @@ export function AssistantView() {
           {chat.length === 0 && (
             <motion.div key="hero" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="flex flex-col items-center pt-4 text-center">
               <Orb state={orbState} level={recorder.level} onPress={toggleMic} />
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/vaastu-ai.png" alt="Vaastu AI" width={120} height={120} className="mt-2 h-28 w-28 rounded-3xl bg-[#fdf8ef] object-contain shadow-[var(--shadow-lift)] ring-1 ring-sun-100" />
+              <p className="mt-3 text-xs font-bold tracking-[0.2em] text-iris-500 uppercase">Vaastu AI</p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
                 {name ? `${name}, ` : ""}<span className="font-display font-normal italic text-gradient">ask me anything</span>
               </h1>
               <p className="mt-2 text-sm text-muted">{GREETING.gu} · {GREETING.hi} · {GREETING.en}</p>

@@ -74,3 +74,44 @@ def test_hidden_fields_survive_an_edit_by_another_agent(client, owner, sales):
         return  # sales cannot edit listings at all
     after = client.get(f"/api/properties/{target['id']}", headers=owner).json()
     assert after["address"] == before["address"] and after["owner_id"] == before["owner_id"]
+
+
+def test_land_never_keeps_bedrooms(client, owner):
+    cats = client.get("/api/categories", headers=owner).json()
+    agri = next(c for c in cats if "Agri" in c["name"])
+    loc = client.get("/api/localities", headers=owner).json()[0]
+    body = {"title": "Farm land near Padra", "category_id": agri["id"], "locality_id": loc["id"], "asking_price": 5e6,
+            "bhk": 3, "floor": 2, "plot_area": 87120}
+    r = client.post("/api/properties?force=true", json=body, headers=owner)
+    assert r.status_code == 201, r.text
+    assert (r.json()["bhk"], r.json()["floor"], r.json()["plot_area"]) == (None, None, 87120)
+
+
+def test_voice_status_open_to_everyone(client, sales):
+    assert client.get("/api/voice/status", headers=sales).status_code == 200
+
+
+def test_upload_photo_and_reject_other_files(client, owner, tmp_path, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "media_dir", str(tmp_path))
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    r = client.post("/api/media", files={"file": ("x.png", png, "image/png")}, headers=owner)
+    assert r.status_code == 201 and r.json()["kind"] == "image"
+    assert client.get(r.json()["url"]).content == png
+    bad = client.post("/api/media", files={"file": ("evil.png", b"<script>", "image/png")}, headers=owner)
+    assert bad.status_code == 400
+    assert client.get("/api/media/..%2Fnivaas.db").status_code == 404
+
+
+def test_buyer_and_requirement_in_one_step(client, owner):
+    body = {"name": "One Step Buyer", "phone": "7000011155", "is_buyer": True,
+            "requirement": {"transaction": "sale", "budget_max": 8e6, "bhk_min": 2, "bhk_max": 3}}
+    c = client.post("/api/contacts", json=body, headers=owner)
+    assert c.status_code == 201, c.text
+    reqs = client.get(f"/api/contacts/{c.json()['id']}/requirements", headers=owner).json()
+    assert len(reqs) == 1 and reqs[0]["budget_max"] == 8e6
+    lead = client.get(f"/api/leads?contact_id={c.json()['id']}", headers=owner).json()[0]
+    assert lead["requirement_id"] == reqs[0]["id"]
+    bad = {**body, "phone": "7000011156", "requirement": {"budget_min": 9e6, "budget_max": 1e6}}
+    assert client.post("/api/contacts", json=bad, headers=owner).status_code == 422

@@ -46,7 +46,7 @@ function LeadForm({ lead, onClose }: { lead: Lead; onClose: () => void }) {
           <optgroup label="Closed"><option value="lost">Lost</option></optgroup>
         </Select>
       </Field>
-      {f.stage === "lost" && <Field label="Reason it was lost"><Input value={f.lost_reason} onChange={set("lost_reason")} maxLength={120} /></Field>}
+      {f.stage === "lost" && <Field label="Reason it was lost"><Input voice value={f.lost_reason} onChange={set("lost_reason")} maxLength={120} /></Field>}
       <Grid cols={2}>
         <Field label="Priority"><Select value={f.priority} onChange={set("priority")}><option value="hot">Hot</option><option value="warm">Warm</option><option value="cold">Cold</option></Select></Field>
         <Field label="Source"><Select value={f.source} onChange={set("source")}>{Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>

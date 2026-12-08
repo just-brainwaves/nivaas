@@ -10,7 +10,7 @@ from app.models.user import User
 from app.schemas.contacts import ContactIn, ContactOut
 from app.services import timeline
 
-EDITABLE = set(ContactIn.model_fields)
+EDITABLE = set(ContactIn.model_fields) - {"requirement"}
 
 
 def normalize_phone(raw: str) -> str:
@@ -47,6 +47,18 @@ def present(db: Session, contact: Contact) -> ContactOut:
     reqs = db.scalar(select(func.count()).where(Requirement.contact_id == contact.id, Requirement.is_active)) or 0
     props = db.scalar(select(func.count()).where(Property.owner_id == contact.id)) or 0
     return ContactOut.model_validate(contact).model_copy(update={"requirement_count": reqs, "property_count": props})
+
+
+def add_requirement(db: Session, contact: Contact, user: User, data: dict) -> Requirement:
+    contact.is_buyer = True
+    req = Requirement(**data, contact_id=contact.id)
+    db.add(req)
+    db.flush()
+    lead = timeline.open_lead(db, contact.id)
+    if lead and not lead.requirement_id:
+        lead.requirement_id = req.id
+    timeline.log(db, user, "requirement", f"Requirement added: {req.label or req.transaction}", contact.id)
+    return req
 
 
 def create_lead_for(db: Session, contact: Contact, user: User) -> Lead:

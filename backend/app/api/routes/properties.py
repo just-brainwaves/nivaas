@@ -91,7 +91,7 @@ def property_map(
         if lat and lng:
             pins.append({"id": p.id, "code": p.code, "title": p.title, "lat": lat, "lng": lng, "price": p.effective_price,
                          "transaction": p.transaction, "bhk": p.bhk, "status": p.status, "locality": p.locality.name,
-                         "image": (p.images or [None])[0], "approximate": not exact})
+                         "image": next((i for i in p.images or [] if not i.lower().endswith((".mp4", ".mov", ".webm"))), None), "approximate": not exact})
     return pins
 
 
@@ -115,6 +115,7 @@ def create_property(body: PropertyIn, force: bool = False, db: Session = Depends
         ])
     prop = Property(**body.model_dump(), code=codes.next_code(db, Property, "property"), added_by_id=user.id)
     svc.fill_location(db, prop)
+    svc.fit_category(db, prop)
     db.add(prop)
     db.flush()
     matches = engine.announce_new_property(db, prop)

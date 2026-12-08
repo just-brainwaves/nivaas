@@ -39,6 +39,8 @@ class ContactIn(ContactBase):
     source: str = Field(default="walk_in", pattern="^[a-z_]{2,30}$")
     partner_share_pct: Percent | None = None
     notes: str = Field(default="", max_length=4000)
+    # What a new buyer is looking for, captured in the same step as their details
+    requirement: "RequirementIn | None" = None
 
     @model_validator(mode="after")
     def _roles(self):
@@ -105,3 +107,6 @@ class RequirementOut(RequirementBase, Schema):
     id: int
     contact_id: int
     created_at: datetime
+
+
+ContactIn.model_rebuild()

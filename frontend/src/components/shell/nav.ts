@@ -1,10 +1,12 @@
 import {
   BarChart3, Building2, CalendarClock, CalendarRange, Handshake, Home, IndianRupee, KanbanSquare,
-  MessageCircle, Settings, Sparkles, Store, UserRound, Users, UsersRound, Wand2,
+  MessageCircle, Settings, Store, UserRound, Users, UsersRound, Wand2,
   type LucideIcon,
 } from "lucide-react"
+import type { ComponentType } from "react"
+import { VaastuMark } from "@/components/brand/vaastu-mark"
 
-export type NavItem = { href: string; label: string; short?: string; icon: LucideIcon; permission?: string }
+export type NavItem = { href: string; label: string; short?: string; icon: LucideIcon | ComponentType<{ className?: string; strokeWidth?: number }>; permission?: string }
 export type NavGroup = { title: string; items: NavItem[] }
 
 export const NAV: NavGroup[] = [
@@ -13,7 +15,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/", label: "Dashboard", short: "Home", icon: Home },
       { href: "/analytics", label: "Analytics", icon: BarChart3, permission: "reports.view" },
-      { href: "/assistant", label: "AI Assistant", icon: Sparkles, permission: "assistant.use" },
+      { href: "/assistant", label: "Vaastu AI", icon: VaastuMark, permission: "assistant.use" },
     ],
   },
   {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/field"
 import { Grid, PickChips } from "@/components/ui/form-section"
 import { Sheet, SheetActions } from "@/components/ui/sheet"
-import { AMENITIES } from "@/features/properties/form/defaults"
+import { has, KINDS, kindOf } from "@/features/properties/kinds"
 import { useCategories, useLocalities } from "@/features/masters/hooks"
 import { useWrite } from "@/lib/api/hooks"
 import { FURNISHING, ZONES } from "@/lib/labels"
@@ -48,6 +48,8 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
   const [d, setD] = useState<Draft>(() => fromRequirement(initial))
   const { localities } = useLocalities()
   const { categories } = useCategories()
+  const kind = kindOf(categories.find((c) => String(c.id) === d.category_id))
+  const wants = (f: Parameters<typeof has>[1]) => !d.category_id || has(kind, f)
 
   const save = useWrite<Draft>({
     method: initial ? "PUT" : "POST",
@@ -56,7 +58,14 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
     success: "Requirement saved, matches refreshed",
     body: (v) => {
       const n = (x: string) => (x === "" ? null : Number(x))
-      return { ...v, category_id: n(v.category_id), budget_min: n(v.budget_min), budget_max: n(v.budget_max), bhk_min: n(v.bhk_min), bhk_max: n(v.bhk_max), area_min: n(v.area_min), area_max: n(v.area_max) }
+      const bhkOk = wants("bhk")
+      return {
+        ...v, category_id: n(v.category_id), budget_min: n(v.budget_min), budget_max: n(v.budget_max),
+        bhk_min: bhkOk ? n(v.bhk_min) : null, bhk_max: bhkOk ? n(v.bhk_max) : null, area_min: n(v.area_min), area_max: n(v.area_max),
+        furnishing: wants("furnishing") ? v.furnishing : "any", floor_pref: wants("floor") ? v.floor_pref : "any",
+        parking_required: wants("parking") && v.parking_required,
+        must_have: v.must_have.filter((m) => (m !== "bhk" || bhkOk) && (m !== "parking" || wants("parking"))),
+      }
     },
   })
 
@@ -68,7 +77,7 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
     area: rangeError(d.area_min, d.area_max, "Area"),
     locality: d.must_have.includes("locality") && !d.locality_ids.length ? "Location is a must have, so pick at least one locality" : undefined,
     category: d.must_have.includes("category") && !d.category_id ? "Property type is a must have, so pick a type" : undefined,
-    bhkMust: d.must_have.includes("bhk") && !d.bhk_min && !d.bhk_max ? "BHK is a must have, so enter a BHK" : undefined,
+    bhkMust: wants("bhk") && d.must_have.includes("bhk") && !d.bhk_min && !d.bhk_max ? "BHK is a must have, so enter a BHK" : undefined,
   }
   const firstError = Object.values(errors).find(Boolean)
   const nearby = new Set(d.locality_ids.flatMap((id) => localities.find((l) => l.id === id)?.neighbor_ids ?? []))
@@ -85,12 +94,12 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
           </Field>
           <Field label={`Budget from (₹${per})`} hint={d.budget_min ? inr(Number(d.budget_min)) : "Optional"}><Input type="number" min={0} inputMode="numeric" value={d.budget_min} onChange={set("budget_min")} /></Field>
           <Field label={`Budget up to (₹${per})`} error={errors.budget} hint={d.budget_max ? inr(Number(d.budget_max)) : undefined}><Input type="number" min={0} inputMode="numeric" value={d.budget_max} onChange={set("budget_max")} /></Field>
-          <Field label="BHK from"><Input type="number" min={1} max={10} step={1} value={d.bhk_min} onChange={set("bhk_min")} /></Field>
-          <Field label="BHK up to" error={errors.bhk ?? errors.bhkMust}><Input type="number" min={1} max={10} step={1} value={d.bhk_max} onChange={set("bhk_max")} /></Field>
-          <Field label="Furnishing"><Select value={d.furnishing} onChange={set("furnishing")}>{Object.entries(FURNISHING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+          {wants("bhk") && <><Field label="BHK from"><Input type="number" min={1} max={10} step={1} value={d.bhk_min} onChange={set("bhk_min")} /></Field>
+          <Field label="BHK up to" error={errors.bhk ?? errors.bhkMust}><Input type="number" min={1} max={10} step={1} value={d.bhk_max} onChange={set("bhk_max")} /></Field></>}
+          {wants("furnishing") && <Field label="Furnishing"><Select value={d.furnishing} onChange={set("furnishing")}>{Object.entries(FURNISHING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>}
           <Field label="Area from (sq ft)"><Input type="number" min={0} value={d.area_min} onChange={set("area_min")} /></Field>
           <Field label="Area up to (sq ft)" error={errors.area}><Input type="number" min={0} value={d.area_max} onChange={set("area_max")} /></Field>
-          <Field label="Floor preference"><Select value={d.floor_pref} onChange={set("floor_pref")}><option value="any">Any</option><option value="low">Lower floors</option><option value="high">Higher floors</option></Select></Field>
+          {wants("floor") && <Field label="Floor preference"><Select value={d.floor_pref} onChange={set("floor_pref")}><option value="any">Any</option><option value="low">Lower floors</option><option value="high">Higher floors</option></Select></Field>}
         </Grid>
 
         <Field label="Preferred localities" error={errors.locality} hint={nearby.size ? `Nearby areas such as ${[...nearby].slice(0, 3).map((id) => localities.find((l) => l.id === id)?.name).join(", ")} also score partially` : "Pick one or more areas"}>
@@ -108,9 +117,9 @@ function RequirementForm({ onClose, contactId, initial }: Props) {
           </div>
         </Field>
 
-        <Field label="Amenities they care about"><PickChips options={AMENITIES} value={d.amenities} onChange={(amenities) => setD((x) => ({ ...x, amenities }))} /></Field>
+        <Field label="Amenities they care about"><PickChips options={[...new Set([...(d.category_id ? KINDS[kind].amenities : KINDS.apartment.amenities), ...d.amenities])]} value={d.amenities} onChange={(amenities) => setD((x) => ({ ...x, amenities }))} /></Field>
         <Field label="Must haves"><PickChips options={MUST.map((m) => m.label)} value={MUST.filter((m) => d.must_have.includes(m.key)).map((m) => m.label)} onChange={(labels) => setD((x) => ({ ...x, must_have: MUST.filter((m) => labels.includes(m.label)).map((m) => m.key) }))} /></Field>
-        <Toggle checked={d.parking_required} onChange={(v) => setD((x) => ({ ...x, parking_required: v }))} label="Needs parking" />
+        {wants("parking") && <Toggle checked={d.parking_required} onChange={(v) => setD((x) => ({ ...x, parking_required: v }))} label="Needs parking" />}
         {initial && <Toggle checked={d.is_active} onChange={(v) => setD((x) => ({ ...x, is_active: v }))} label="Still looking (off stops matching)" />}
         <Grid cols={2}>
           <Field label="Timeline"><Select value={d.timeline} onChange={set("timeline")}><option value="immediate">Immediately</option><option value="1_month">Within a month</option><option value="3_months">Within 3 months</option><option value="6_months">Within 6 months</option></Select></Field>

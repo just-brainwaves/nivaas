@@ -75,8 +75,8 @@ function OutcomeForm({ visit, onClose }: { visit: Visit; onClose: () => void }) 
           </div>
         </Field>
         <Field label="Feedback"><Textarea value={form.feedback} onChange={(e) => setForm({ ...form, feedback: e.target.value })} placeholder="Loved the balcony view" /></Field>
-        <Field label="Objections"><Input value={form.objections} onChange={(e) => setForm({ ...form, objections: e.target.value })} placeholder="Price, parking, distance" /></Field>
-        <Field label="Next action"><Input value={form.next_action} onChange={(e) => setForm({ ...form, next_action: e.target.value })} placeholder="Share two more options nearby" /></Field>
+        <Field label="Objections"><Input voice value={form.objections} onChange={(e) => setForm({ ...form, objections: e.target.value })} placeholder="Price, parking, distance" /></Field>
+        <Field label="Next action"><Input voice value={form.next_action} onChange={(e) => setForm({ ...form, next_action: e.target.value })} placeholder="Share two more options nearby" /></Field>
         <Field label="Follow up on" hint="Creates a follow up automatically" error={isPast(form.followup_at) ? "Pick a future time" : undefined}><Input type="datetime-local" min={nowLocal()} value={form.followup_at} onChange={(e) => setForm({ ...form, followup_at: e.target.value })} /></Field>
         <SheetActions>
           {!visit.checked_in_at && <Button variant="secondary" icon={<LocateFixed className="h-4 w-4" />} loading={checkIn.isPending} onClick={doCheckIn}>Check in</Button>}

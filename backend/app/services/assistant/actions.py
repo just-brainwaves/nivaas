@@ -74,7 +74,7 @@ def execute(db: Session, user: User, action: AssistantAction, edited_body: str |
         due = datetime.fromisoformat(action.params["due_at"])
         lead = timeline.open_lead(db, contact.id)
         item = FollowUp(contact_id=contact.id, lead_id=lead.id if lead else None, user_id=contact.assigned_to_id or user.id,
-                        due_at=due, channel="call", note="Created by the AI assistant")
+                        due_at=due, channel="call", note="Created by Vaastu AI")
         db.add(item)
         db.flush()
         action.result = {"followup_id": item.id}

@@ -121,7 +121,7 @@ export function DealDetailView({ id }: { id: number }) {
       </Sheet>
       <Sheet open={losing} onClose={() => setLosing(false)} title="Mark as lost" description="Lost deals stay on record so the reason informs future pitches."
         footer={<><Button variant="ghost" onClick={() => setLosing(false)}>Cancel</Button><Button variant="danger" disabled={!reason} loading={update.isPending} onClick={async () => { await update.mutateAsync({ stage: "lost", lost_reason: reason }); setLosing(false) }}>Mark lost</Button></>}>
-        <Field label="What happened?"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Buyer chose a project in Bhayli" /></Field>
+        <Field label="What happened?"><Input voice value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Buyer chose a project in Bhayli" /></Field>
       </Sheet>
     </div>
   )

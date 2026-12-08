@@ -48,7 +48,7 @@ function Row({ item, bucket, onEdit }: { item: FollowUp; bucket: Bucket; onEdit:
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="mt-3 flex gap-2">
-              <Input autoFocus value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="Outcome, for example: wants to visit Sunday" />
+              <Input voice autoFocus value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="Outcome, for example: wants to visit Sunday" />
               <Button loading={done.isPending} onClick={() => done.mutate({ status: "done", outcome })}>Save</Button>
             </div>
           </motion.div>

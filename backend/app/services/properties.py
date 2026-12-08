@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, object_session
 from app.core.scope import can_touch
 
 from app.models.location import City, Locality
-from app.models.property import Property, PropertyHistory
+from app.models.property import Property, PropertyCategory, PropertyHistory
 from app.models.user import User
 from app.schemas.properties import PropertyIn, PropertyOut
 
@@ -67,6 +67,17 @@ def find_duplicates(db: Session, data: PropertyIn, exclude_id: int | None = None
     return list(db.scalars(query.limit(5)).unique())
 
 
+def fit_category(db: Session, prop: Property) -> None:
+    """Land, shops and offices have no BHK, whatever an old form or import sent."""
+    category = db.get(PropertyCategory, prop.category_id)
+    if category and not category.has_bhk:
+        prop.bhk = None
+        if category.group == "land":
+            prop.floor = prop.total_floors = prop.carpet_area = prop.builtup_area = None
+            prop.bathrooms = prop.age_years = None
+            prop.parking, prop.lift, prop.furnishing = 0, False, "unfurnished"
+
+
 def fill_location(db: Session, prop: Property) -> None:
     locality = db.get(Locality, prop.locality_id)
     if locality:
@@ -92,6 +103,7 @@ def apply_update(db: Session, prop: Property, changes: dict, user: User) -> dict
         applied[key] = value
     if "locality_id" in applied:
         fill_location(db, prop)
+    fit_category(db, prop)
     return applied
 
 

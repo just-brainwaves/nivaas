@@ -40,7 +40,7 @@ Every account uses the password `nivaas123`.
 
 | Role | Email | What they see |
 |---|---|---|
-| Owner | owner@nivaas.app | Everything, including floor prices, the AI assistant, settings and the audit trail |
+| Owner | owner@nivaas.app | Everything, including floor prices, Vaastu AI, settings and the audit trail |
 | Manager | priya@nivaas.app | Their own work plus their team, analytics and lead assignment |
 | Sales | rohan@nivaas.app, kavya@nivaas.app, arjun@nivaas.app, neha@nivaas.app | Only customers assigned to them. Floor prices stay hidden |
 | Accounts | accounts@nivaas.app | Brokerage, payments, incentives and business reports, read only on customers |
@@ -72,7 +72,7 @@ cd frontend && npx tsc --noEmit && npm run lint
 
 **Owner dashboard and analytics.** Live KPIs, business momentum, the lead funnel, demand against supply by zone, a leaderboard, and a full analytics page with date range, zone, locality, type, transaction and employee filters, a locality heat map, price per square foot by area, source conversion and a team table.
 
-**AI assistant.** Ask by voice or text in Gujarati, Hindi or English, for example "આ મહિને કેટલી પ્રોપર્ટી વેચાઈ?" or "Show 2 BHK in Gotri under 70 lakh". It reads data only through permission checked functions, answers in the language it was asked in, and never changes anything until the user confirms the proposed action on screen. Speech uses Sarvam (Saarika for listening, Bulbul for speaking) when a key is set, and the browser speech engine otherwise.
+**Vaastu AI (assistant).** Ask by voice or text in Gujarati, Hindi or English, for example "આ મહિને કેટલી પ્રોપર્ટી વેચાઈ?" or "Show 2 BHK in Gotri under 70 lakh". It reads data only through permission checked functions, answers in the language it was asked in, and never changes anything until the user confirms the proposed action on screen. Speech uses Sarvam (Saarika for listening, Bulbul for speaking) when a key is set, and the browser speech engine otherwise.
 
 **Editing.** Whatever a person can create they can also edit: customer profiles, requirements, leads, follow ups, visits, deals, offers, payments, timeline notes, listings and master data. Everyone can edit their own profile and password. Edits follow the same role and team visibility rules as creation, reassigning work needs the assign permission, and changes land in the audit trail.
 
