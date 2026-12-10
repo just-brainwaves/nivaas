@@ -38,7 +38,7 @@ def _roles(db: Session) -> dict[str, Role]:
 
 
 def _localities(db: Session) -> None:
-    city = City(**vadodara.CITY)
+    city = db.scalar(select(City).order_by(City.id)) or City(**vadodara.CITY)
     db.add(city)
     db.flush()
     places = []
@@ -53,22 +53,46 @@ def _localities(db: Session) -> None:
                 db.add(LocalityLink(locality_id=a.id, neighbor_id=b.id))
 
 
-def bootstrap(db: Session, with_demo: bool) -> None:
-    if db.scalar(select(Role.id).limit(1)):
-        return
-    log.info("Fresh database, creating masters")
-    roles = _roles(db)
-    if with_demo:
+def ensure_masters(db: Session) -> None:
+    """Localities, property types and message templates. Without these no listing can be created."""
+    if not db.scalar(select(Locality.id).limit(1)):
         _localities(db)
+    if not db.scalar(select(PropertyCategory.id).limit(1)):
         for name, group, has_bhk in vadodara.CATEGORIES:
             db.add(PropertyCategory(name=name, group=group, has_bhk=has_bhk))
+    if not db.scalar(select(WaTemplate.id).limit(1)):
         for name, category, body in vadodara.TEMPLATES:
             db.add(WaTemplate(name=name, category=category, body=body))
-    else:
-        # Clean start: only the city the business works in. Places, property types
-        # and everything else are added by the owner from Settings.
-        db.add(City(**vadodara.CITY))
+    db.flush()
+
+
+def load_demo(db: Session) -> bool:
+    """Fills an empty business with a year of sample activity, owned by the existing owner account."""
+    from app.models.property import Property
+    if db.scalar(select(Property.id).limit(1)):
+        return False
+    ensure_masters(db)
+    from app.seed.demo import build
+    build(db)
+    db.commit()
+    log.info("Demo business created")
+    return True
+
+
+def bootstrap(db: Session, with_demo: bool) -> None:
+    if not db.scalar(select(Role.id).limit(1)):
+        _create(db, with_demo)
+    ensure_masters(db)
+    db.commit()
     if with_demo:
+        load_demo(db)
+
+
+def _create(db: Session, with_demo: bool) -> None:
+    log.info("Fresh database, creating roles and the owner")
+    roles = _roles(db)
+    db.add(City(**vadodara.CITY))
+    if with_demo and not settings.owner_password:
         owner = User(name="Harsh Mehta", email="owner@nivaas.app", title="Founder", phone="9824000001",
                      password_hash=hash_password("nivaas123"), role_id=roles["owner"].id, accent="#6d5dfc", monthly_target=0)
     else:
@@ -80,8 +104,3 @@ def bootstrap(db: Session, with_demo: bool) -> None:
                      password_hash=hash_password(password), role_id=roles["owner"].id, accent="#5b4cf0", monthly_target=0)
     db.add(owner)
     db.commit()
-    if with_demo:
-        from app.seed.demo import build
-        build(db)
-        db.commit()
-        log.info("Demo business created")

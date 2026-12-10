@@ -72,3 +72,14 @@ def audit_trail(limit: int = 100, entity: str | None = None, db: Session = Depen
 def ping(_: User = Depends(current_user)):
     """Lets the client confirm connectivity and server time before replaying queued writes."""
     return {"ok": True, "server_time": now()}
+
+
+@router.post("/demo-data")
+def load_demo_data(db: Session = Depends(get_db), user: User = Depends(require("settings.manage"))):
+    """Loads sample listings, buyers, deals and activity so every feature can be demoed. Only into an empty business."""
+    from app.seed.bootstrap import load_demo
+    if not load_demo(db):
+        raise bad_request("Sample data can only be loaded while the business has no listings")
+    audit.record(db, user, "load", "demo_data", None)
+    db.commit()
+    return {"ok": True}

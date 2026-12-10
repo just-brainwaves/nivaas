@@ -250,7 +250,7 @@ export function ChatView() {
                   ref={box}
                   value={input}
                   onChange={(e) => { setInput(e.target.value); const el = e.currentTarget; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 128)}px` }}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(min-width: 1024px)").matches) { e.preventDefault(); void send() } }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
                   rows={1}
                   enterKeyHint="send"
                   placeholder={dictation.listening ? "Listening…" : "Ask Vaastu AI"}

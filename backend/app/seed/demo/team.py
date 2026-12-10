@@ -16,7 +16,8 @@ MEMBERS = [
 
 def build(db: Session) -> dict:
     roles = {r.key: r for r in db.scalars(select(Role))}
-    owner = db.scalar(select(User).where(User.email == "owner@nivaas.app"))
+    owner = db.scalar(select(User).where(User.email == "owner@nivaas.app")) or db.scalar(
+        select(User).join(Role, User.role_id == Role.id).where(Role.key == "owner").order_by(User.id))
     password = hash_password("nivaas123")
     people = {"owner": owner}
     manager = None

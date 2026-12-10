@@ -57,8 +57,35 @@ export function PreferencesPanel() {
   }
   const submitCategory = () => saveCategory.mutate({ name: category.name, group: category.group, has_bhk: category.id ? category.has_bhk : category.group === "residential", is_active: category.is_active }, { onSuccess: () => setCategory(BLANK) })
 
+  const [loadingDemo, setLoadingDemo] = useState(false)
+  const loadDemo = async () => {
+    if (!window.confirm("Load sample listings, buyers, sellers, deals and a team so you can demo every feature? This only works while there are no listings.")) return
+    setLoadingDemo(true)
+    try {
+      await request("/demo-data", { method: "POST" })
+      client.clear()
+      toast.success("Sample business loaded")
+      setTimeout(() => window.location.assign("/"), 600)
+    } catch (error) {
+      toast.error((error as Error).message)
+    } finally {
+      setLoadingDemo(false)
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {canEdit && (
+        <Card className="lg:col-span-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <p className="text-sm font-semibold">Demo with sample data</p>
+              <p className="text-xs text-muted">Fills an empty business with a year of realistic Vadodara listings, buyers, visits, deals and team activity. Sample staff sign in with password nivaas123.</p>
+            </div>
+            <Button variant="secondary" loading={loadingDemo} onClick={loadDemo}>Load sample data</Button>
+          </div>
+        </Card>
+      )}
       <Card>
         <CardHeader title="Company" icon={<Building className="h-4 w-4" />} />
         <div className="space-y-4">

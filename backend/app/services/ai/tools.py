@@ -527,7 +527,7 @@ SPECS = [
         "name": S, "phone": S, "priority": {"type": "string", "enum": ["hot", "warm", "cold"]}, "source": S, "notes": S,
         "transaction": {"type": "string", "enum": ["sale", "rent", "lease"]}, "category": S, "localities": STRS,
         "budget_min": N, "budget_max": N, "bhk_min": I, "bhk_max": I, "requirement_notes": S}, ["name", "phone"]),
-    _fn("draft_listing", "Prepare a new property listing from what the user described. Opens a prefilled form for review; nothing is saved yet. Write an appealing title and description.", {
+    _fn("draft_listing", "Prepare a new property listing from what the user described. Opens a prefilled form for review; nothing is saved yet. Write an appealing title and description. Every text field must be in English, even if the user spoke Hindi or Gujarati.", {
         "title": S, "description": S, "category": S, "transaction": {"type": "string", "enum": ["sale", "rent", "lease"]}, "locality": S, "society": S,
         "bhk": I, "bathrooms": I, "carpet_area": N, "builtup_area": N, "plot_area": N, "floor": I, "total_floors": I,
         "furnishing": {"type": "string", "enum": ["unfurnished", "semi_furnished", "furnished"]}, "parking": I, "lift": B, "age_years": I,

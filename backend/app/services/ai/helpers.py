@@ -44,6 +44,7 @@ LISTING = _schema({
 
 def parse_listing(db: Session, text: str) -> dict:
     system = f"""You turn a broker's rough notes (typed or spoken, in English, Hindi, Gujarati or a mix) into a property listing for an Indian real estate CRM.
+All text output must be in English: translate society names, amenities, title and description to English (keep proper names in Latin script).
 Fill only what the notes support; use null for anything not stated. Pick category and locality from the known lists when they fit.
 Write an attractive English title (under 70 chars) and a 60 to 120 word English description that sells without exaggerating.
 {MONEY_RULES}
@@ -57,7 +58,7 @@ Facing must be one of: East, West, North, South, North East, North West, South E
 def write_description(db: Session, facts: dict, tone: str = "professional") -> dict:
     system = f"""Write a property listing for an Indian real estate CRM from the facts given.
 Return a title under 70 characters and a {tone} 60 to 120 word description in English.
-Use only the facts provided. Mention the locality, layout, key features and who it suits. No emojis, no exaggeration, no contact details."""
+Always write in English, even if the facts are in another language. Use only the facts provided. Mention the locality, layout, key features and who it suits. No emojis, no exaggeration, no contact details."""
     return llm.json_reply(system, str({k: v for k, v in facts.items() if v not in (None, "", [], 0)}),
                           _schema({"title": {"type": "string"}, "description": {"type": "string"}}), "copy")
 
