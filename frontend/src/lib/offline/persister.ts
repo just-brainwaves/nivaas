@@ -15,4 +15,4 @@ export const persister = createAsyncStoragePersister({
 })
 
 export const CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 7
-export const CACHE_BUSTER = "nivaas-v1"
+export const CACHE_BUSTER = "nivaas-v2-clean-start"

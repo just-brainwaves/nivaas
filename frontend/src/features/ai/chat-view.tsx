@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowUp, Check, History, Loader2, MessageSquarePlus, Mic, Pencil, Pin, PinOff, Search, Square, Trash2, Volume2, X } from "lucide-react"
+import { ArrowLeft, ArrowUp, Check, History, Loader2, MessageSquarePlus, Mic, Pencil, Pin, PinOff, Search, Square, Trash2, Volume2, X } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { toast } from "sonner"
@@ -119,6 +119,7 @@ export function ChatView() {
     if (!message || streaming) return
     if (dictation.listening) dictation.stop()
     setInput("")
+    if (box.current) box.current.style.height = ""
     stick.current = true
     setTurns((t) => [...t, { id: uid(), role: "user", text: message }, { id: uid(), role: "assistant", parts: [], tools: [], streaming: true }])
     setStreaming(true)
@@ -189,8 +190,17 @@ export function ChatView() {
   const history = <HistoryList items={list.data ?? []} loading={list.isLoading} activeId={activeId} onOpen={open} onRename={rename} onPin={pin} onDelete={remove} />
   const disabled = status.data && !status.data.enabled
 
+  const title = (list.data ?? []).find((c) => c.id === activeId)?.title
+  const langPicker = (
+    <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Reply language"
+      className="h-9 rounded-xl bg-white/80 px-2 text-xs font-semibold text-ink-soft ring-1 ring-line outline-none">
+      {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+    </select>
+  )
+
   return (
-    <div className="-mx-4 -mt-2 flex h-[calc(100dvh-8.5rem)] gap-4 md:mx-0 lg:h-[calc(100dvh-6.5rem)]">
+    // Phones get a full screen chat like a native app; desktop keeps the two pane layout inside the shell
+    <div className="fixed inset-0 z-50 flex bg-canvas lg:static lg:z-auto lg:h-[calc(100dvh-6.5rem)] lg:gap-4 lg:bg-transparent">
       <aside className="glass hidden w-72 shrink-0 flex-col overflow-hidden rounded-[24px] lg:flex">
         <div className="p-3"><NewChat onClick={() => open(null)} /></div>
         {history}
@@ -199,24 +209,26 @@ export function ChatView() {
         <div className="-mx-2 space-y-3"><NewChat onClick={() => open(null)} />{history}</div>
       </Sheet>
 
-      <section className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 px-4 pb-2 md:px-1">
-          <button onClick={() => setDrawer(true)} className="glass grid h-9 w-9 place-items-center rounded-xl lg:hidden" aria-label="Chat history"><History className="h-4 w-4" /></button>
-          <VaastuMark className="h-8 w-8" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{(list.data ?? []).find((c) => c.id === activeId)?.title ?? "Vaastu AI"}</p>
-            <p className="text-[11px] text-muted">{disabled ? "Not set up yet" : "Searches, charts and drafts from your live data"}</p>
+      <section className="relative flex h-dvh min-w-0 flex-1 flex-col lg:h-auto">
+        <header className="flex shrink-0 items-center gap-1.5 border-b border-line/70 bg-white/85 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl lg:border-0 lg:bg-transparent lg:px-1 lg:pt-0 lg:backdrop-blur-none">
+          <button onClick={() => router.push("/")} className="grid h-10 w-10 place-items-center rounded-full text-ink-soft active:bg-ink/5 lg:hidden" aria-label="Back"><ArrowLeft className="h-5 w-5" /></button>
+          <VaastuMark className="h-8 w-8 shrink-0" />
+          <div className="min-w-0 flex-1 pl-1">
+            <p className="truncate text-[15px] leading-tight font-semibold">{title ?? "Vaastu AI"}</p>
+            <p className="truncate text-[11px] leading-tight text-muted">{disabled ? "Not set up yet" : streaming ? "Working…" : "Online · English, हिन्दी, ગુજરાતી"}</p>
           </div>
-          <button onClick={() => open(null)} className="glass ml-auto grid h-9 w-9 place-items-center rounded-xl lg:hidden" aria-label="New chat"><MessageSquarePlus className="h-4 w-4" /></button>
+          <div className="hidden lg:block">{langPicker}</div>
+          <button onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-full text-ink-soft active:bg-ink/5 lg:hidden" aria-label="Chat history"><History className="h-5 w-5" /></button>
+          <button onClick={() => open(null)} className="grid h-10 w-10 place-items-center rounded-full text-ink-soft active:bg-ink/5 lg:hidden" aria-label="New chat"><MessageSquarePlus className="h-5 w-5" /></button>
         </header>
 
-        <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120 }} className="flex-1 overflow-y-auto px-4 md:px-1">
-          <div className="mx-auto max-w-3xl space-y-6 pt-2 pb-8">
+        <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120 }} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 sm:px-4 lg:px-1">
+          <div className="mx-auto max-w-3xl space-y-5 pt-4 pb-6">
             {loadingConvo && <div className="grid place-items-center py-20"><Loader2 className="h-6 w-6 animate-spin text-iris-400" /></div>}
             {!loadingConvo && turns.length === 0 && <Hero name={name} disabled={!!disabled} onPick={(t) => send(t)} />}
             {turns.map((turn) => turn.role === "user" ? (
               <motion.div key={turn.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex justify-end">
-                <p className="max-w-[85%] rounded-3xl rounded-tr-lg bg-ink px-4 py-2.5 text-[15px] whitespace-pre-wrap text-white shadow-[0_10px_24px_-14px_rgb(22_21_29/0.8)]">{turn.text}</p>
+                <p className="max-w-[85%] rounded-[20px] rounded-br-md bg-ink px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-white">{turn.text}</p>
               </motion.div>
             ) : (
               <AssistantTurn key={turn.id} turn={turn} onSpeak={(text) => speech.speak(text, lang === "auto" ? "en" : lang, true)} />
@@ -224,44 +236,42 @@ export function ChatView() {
           </div>
         </div>
 
-        <div className="px-4 pt-1 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:px-1 lg:pb-1">
+        <div className="shrink-0 border-t border-line/60 bg-white/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:border-0 lg:bg-transparent lg:px-1 lg:pb-1 lg:backdrop-blur-none">
           <div className="mx-auto max-w-3xl">
             {dictation.interim && <p className="mb-1 truncate px-3 text-xs text-muted italic">{dictation.interim}</p>}
-            <div className="glass-strong flex items-end gap-2 rounded-[26px] p-2 shadow-[var(--shadow-lift)] focus-within:ring-2 focus-within:ring-iris-200">
-              <div className="flex shrink-0 flex-col gap-1">
-                <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Reply language" className="h-9 rounded-xl bg-white/80 px-1.5 text-xs font-semibold text-ink-soft ring-1 ring-line outline-none">
-                  {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-                </select>
-              </div>
-              <textarea
-                ref={box}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
-                rows={1}
-                placeholder={dictation.listening ? "Listening…" : "Ask anything, or describe a property to list…"}
-                className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-muted [field-sizing:content]"
-              />
-              {mounted && dictation.supported && (
-                <div className="flex items-center gap-1">
-                  <button type="button" disabled={dictation.listening} onClick={() => { const i = VOICE_LANGS.findIndex((l) => l.value === dictation.lang); dictation.setLang(VOICE_LANGS[(i + 1) % VOICE_LANGS.length].value) }}
-                    className="hidden h-9 min-w-9 rounded-xl px-1.5 text-[11px] font-bold text-ink-soft ring-1 ring-line sm:block" title="Voice language">
-                    {VOICE_LANGS.find((l) => l.value === dictation.lang)?.short}
-                  </button>
-                  <button type="button" onClick={dictation.listening ? dictation.stop : dictation.start} disabled={dictation.busy} aria-label="Speak"
-                    className={cn("relative grid h-9 w-9 place-items-center rounded-xl transition", dictation.listening ? "bg-rose-500 text-white" : "bg-iris-50 text-iris-600 hover:bg-iris-100")}>
-                    {dictation.listening && <span className="absolute inset-0 animate-ping rounded-xl bg-rose-400/50" />}
-                    {dictation.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : dictation.listening ? <Square className="relative h-3.5 w-3.5 fill-current" /> : <Mic className="h-4 w-4" />}
-                  </button>
+            <div className="flex items-end gap-1.5">
+              <div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-white px-1.5 ring-1 ring-line shadow-sm focus-within:ring-2 focus-within:ring-iris-300">
+                <div className="py-1.5 lg:hidden">
+                  <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Reply language" className="h-8 appearance-none rounded-full bg-iris-50 px-2.5 text-[11px] font-bold text-iris-600 outline-none">
+                    {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                  </select>
                 </div>
-              )}
+                <textarea
+                  ref={box}
+                  value={input}
+                  onChange={(e) => { setInput(e.target.value); const el = e.currentTarget; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 128)}px` }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(min-width: 1024px)").matches) { e.preventDefault(); void send() } }}
+                  rows={1}
+                  enterKeyHint="send"
+                  placeholder={dictation.listening ? "Listening…" : "Ask Vaastu AI"}
+                  className="block h-11 max-h-32 w-0 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2.5 text-base leading-6 outline-none placeholder:truncate placeholder:text-muted"
+                />
+                {mounted && dictation.supported && (
+                  <button type="button" onClick={dictation.listening ? dictation.stop : dictation.start} disabled={dictation.busy} aria-label="Speak"
+                    onContextMenu={(e) => { e.preventDefault(); const i = VOICE_LANGS.findIndex((l) => l.value === dictation.lang); dictation.setLang(VOICE_LANGS[(i + 1) % VOICE_LANGS.length].value); toast(`Voice: ${VOICE_LANGS[(i + 1) % VOICE_LANGS.length].label}`) }}
+                    className={cn("relative my-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full transition", dictation.listening ? "bg-rose-500 text-white" : "text-ink-soft hover:bg-ink/5")}>
+                    {dictation.listening && <span className="absolute inset-0 animate-ping rounded-full bg-rose-400/50" />}
+                    {dictation.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : dictation.listening ? <Square className="relative h-3 w-3 fill-current" /> : <Mic className="h-[18px] w-[18px]" />}
+                  </button>
+                )}
+              </div>
               {streaming ? (
-                <button onClick={stop} aria-label="Stop" className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-white"><Square className="h-3.5 w-3.5 fill-current" /></button>
+                <button onClick={stop} aria-label="Stop" className="mb-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white"><Square className="h-3.5 w-3.5 fill-current" /></button>
               ) : (
-                <button onClick={() => send()} disabled={!input.trim()} aria-label="Send" className="grid h-9 w-9 place-items-center rounded-xl bg-[linear-gradient(135deg,var(--color-iris-500),#9b6cf7)] text-white shadow-[var(--shadow-glow)] transition disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
+                <button onClick={() => send()} disabled={!input.trim()} aria-label="Send" className="mb-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--color-iris-500),#9b6cf7)] text-white shadow-[var(--shadow-glow)] transition active:scale-95 disabled:opacity-40 disabled:shadow-none"><ArrowUp className="h-5 w-5" /></button>
               )}
             </div>
-            <p className="mt-1.5 hidden text-center text-[11px] text-muted md:block">Vaastu AI reads your data through permission checks. Changes happen only when you press Confirm.</p>
+            <p className="mt-1.5 hidden text-center text-[11px] text-muted lg:block">Vaastu AI reads your data through permission checks. Changes happen only when you press Confirm.</p>
           </div>
         </div>
       </section>
@@ -331,18 +341,18 @@ function HistoryList({ items, loading, activeId, onOpen, onRename, onPin, onDele
 
 function Hero({ name, disabled, onPick }: { name?: string; disabled: boolean; onPick: (text: string) => void }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center pt-6 text-center md:pt-12">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center pt-2 text-center md:pt-12">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/vaastu-ai.png" alt="Vaastu AI" width={96} height={96} className="h-24 w-24 rounded-3xl bg-[#fdf8ef] object-contain shadow-[var(--shadow-lift)] ring-1 ring-sun-100" />
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">
+      <img src="/vaastu-ai.png" alt="Vaastu AI" width={96} height={96} className="h-16 w-16 rounded-2xl bg-[#fdf8ef] object-contain shadow-[var(--shadow-lift)] ring-1 ring-sun-100 md:h-24 md:w-24 md:rounded-3xl" />
+      <h1 className="mt-3 text-[22px] leading-tight font-semibold tracking-tight md:mt-4 md:text-4xl">
         {name ? `${name}, ` : ""}<span className="font-display font-normal italic text-gradient">what should we look at?</span>
       </h1>
-      <p className="mt-2 max-w-md text-sm text-muted">Ask in English, हिन्दी or ગુજરાતી. I search your listings and buyers, draw charts, draft listings and messages, and set reminders.</p>
+      <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted md:text-sm">Ask in English, हिन्दी or ગુજરાતી. I search your listings and buyers, draw charts, draft listings and messages, and set reminders.</p>
       {disabled && <p className="mt-3 rounded-xl bg-sun-50 px-3 py-2 text-xs font-medium text-sun-600">Vaastu AI needs an OpenAI key on the server before it can answer.</p>}
-      <div className="mt-7 grid w-full gap-2 sm:grid-cols-2">
+      <div className="mt-5 grid w-full gap-2 sm:grid-cols-2 md:mt-7">
         {IDEAS.map((idea, i) => (
           <motion.button key={idea.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i }} whileHover={{ y: -2 }} onClick={() => onPick(idea.title)}
-            className="glass rounded-2xl px-4 py-3 text-left transition hover:ring-1 hover:ring-iris-200">
+            className={cn("rounded-2xl bg-white/80 px-3.5 py-2.5 text-left ring-1 ring-line/70 transition hover:ring-iris-200 active:scale-[0.98]", i > 5 && "hidden sm:block")}>
             <p className="text-[13px] font-semibold text-ink">{idea.title}</p>
             <p className="text-[11px] text-muted">{idea.hint}</p>
           </motion.button>
@@ -355,8 +365,8 @@ function Hero({ name, disabled, onPick }: { name?: string; disabled: boolean; on
 function AssistantTurn({ turn, onSpeak }: { turn: Extract<Turn, { role: "assistant" }>; onSpeak: (text: string) => void }) {
   const thinking = turn.streaming && turn.parts.length === 0 && turn.tools.every((t) => t.status !== "running")
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3">
-      <VaastuMark className="mt-0.5 h-8 w-8 shrink-0" />
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2 sm:gap-3">
+      <VaastuMark className="mt-0.5 h-6 w-6 shrink-0 sm:h-8 sm:w-8" />
       <div className="min-w-0 flex-1 space-y-3">
         {turn.tools.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

@@ -49,6 +49,8 @@ def stream_chat(messages: list[dict], tools: list[dict] | None = None, model: st
     if tools:
         body["tools"] = tools
         body["parallel_tool_calls"] = True
+        # Luna models only accept function tools on chat completions with reasoning switched off
+        body["reasoning_effort"] = settings.openai_reasoning_effort
     calls: dict[int, dict] = {}
     finish = None
     try:

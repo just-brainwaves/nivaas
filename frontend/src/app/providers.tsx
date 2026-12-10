@@ -4,7 +4,8 @@ import { QueryClient } from "@tanstack/react-query"
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client"
 import { MotionConfig } from "motion/react"
 import { Toaster } from "sonner"
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
+import { useAuth } from "@/features/auth/store"
 import { CACHE_BUSTER, CACHE_MAX_AGE, persister } from "@/lib/offline/persister"
 
 function makeClient() {
@@ -23,6 +24,8 @@ function makeClient() {
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(makeClient)
+  // A different person (or a sign out) must never see the previous session's cached records
+  useEffect(() => useAuth.subscribe((state, prev) => { if (state.token !== prev.token) client.clear() }), [client])
   return (
     <PersistQueryClientProvider
       client={client}
