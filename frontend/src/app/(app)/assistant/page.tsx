@@ -1,5 +1,6 @@
-import { AssistantView } from "@/features/assistant/assistant-view"
+import { Suspense } from "react"
+import { ChatView } from "@/features/ai/chat-view"
 
 export default function AssistantPage() {
-  return <AssistantView />
+  return <Suspense><ChatView /></Suspense>
 }

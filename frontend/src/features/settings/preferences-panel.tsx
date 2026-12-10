@@ -9,6 +9,16 @@ import { useCan } from "@/features/auth/store"
 import { useCategories } from "@/features/masters/hooks"
 import { cn } from "@/lib/cn"
 import { useApi, useWrite } from "@/lib/api/hooks"
+import { request } from "@/lib/api/client"
+import { useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+
+const STANDARD_TYPES: [string, string, boolean][] = [
+  ["Residential Apartment", "residential", true], ["Independent House", "residential", true], ["Villa / Bungalow", "residential", true],
+  ["Builder Floor", "residential", true], ["Residential Plot", "land", false], ["Agricultural Land", "land", false],
+  ["Commercial Shop", "commercial", false], ["Office Space", "commercial", false], ["Showroom", "commercial", false],
+  ["Commercial Building", "commercial", false], ["Industrial Property", "industrial", false],
+]
 
 const BLANK = { id: 0, name: "", group: "residential", has_bhk: true, is_active: true }
 
@@ -31,6 +41,20 @@ export function PreferencesPanel() {
   const { categories } = useCategories()
   const [category, setCategory] = useState(BLANK)
   const saveCategory = useWrite<Record<string, unknown>>({ method: category.id ? "PUT" : "POST", path: category.id ? `/categories/${category.id}` : "/categories", invalidate: ["categories", "properties"], success: category.id ? "Category updated" : "Category added", queueable: false })
+  const client = useQueryClient()
+  const [seeding, setSeeding] = useState(false)
+  const addStandard = async () => {
+    setSeeding(true)
+    try {
+      for (const [name, group, has_bhk] of STANDARD_TYPES) await request("/categories", { method: "POST", body: { name, group, has_bhk, is_active: true } })
+      toast.success("Standard property types added")
+    } catch (error) {
+      toast.error((error as Error).message)
+    } finally {
+      client.invalidateQueries({ queryKey: ["categories"] })
+      setSeeding(false)
+    }
+  }
   const submitCategory = () => saveCategory.mutate({ name: category.name, group: category.group, has_bhk: category.id ? category.has_bhk : category.group === "residential", is_active: category.is_active }, { onSuccess: () => setCategory(BLANK) })
 
   return (
@@ -61,6 +85,12 @@ export function PreferencesPanel() {
       </Card>
       <Card>
         <CardHeader title="Property categories" icon={<Tags className="h-4 w-4" />} />
+        {categories.length === 0 && canEdit && (
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-dashed border-iris-200 bg-iris-50/50 p-4 sm:flex-row sm:items-center">
+            <p className="flex-1 text-sm text-ink-soft">No property types yet. Listings need at least one. Add the usual Indian set in one go, or create your own below.</p>
+            <Button variant="secondary" loading={seeding} onClick={addStandard}>Add standard types</Button>
+          </div>
+        )}
         <div className="mb-4 flex flex-wrap gap-1.5">{categories.map((c) => (
           <button key={c.id} type="button" disabled={!canEdit} onClick={() => setCategory({ id: c.id, name: c.name, group: c.group, has_bhk: c.has_bhk, is_active: c.is_active })} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition", category.id === c.id ? "bg-iris-500 text-white" : "bg-iris-50 text-iris-600 enabled:hover:bg-iris-100", !c.is_active && "opacity-50")}>
             {c.name}{canEdit && <Pencil className="h-3 w-3" />}

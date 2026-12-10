@@ -66,6 +66,13 @@ def propose_whatsapp(ctx: ToolContext, e: Entities, lang: str) -> tuple[str, Too
 def execute(db: Session, user: User, action: AssistantAction, edited_body: str | None = None) -> str:
     if action.status != "pending":
         raise bad_request("This action was already handled")
+    if action.intent == "create_buyer":
+        from app.services import contacts as contacts_svc
+        created = contacts_svc.create_from_ai(db, user, action.params)
+        action.result = {"contact_id": created.id, "link": f"/buyers/{created.id}"}
+        action.status = "executed"
+        audit.record(db, user, "execute", "assistant_action", action.id, via="assistant", intent=action.intent, summary=action.summary)
+        return action.summary
     contact = db.get(Contact, action.params["contact_id"])
     if not contact:
         raise bad_request("The customer for this action no longer exists")
@@ -74,7 +81,7 @@ def execute(db: Session, user: User, action: AssistantAction, edited_body: str |
         due = datetime.fromisoformat(action.params["due_at"])
         lead = timeline.open_lead(db, contact.id)
         item = FollowUp(contact_id=contact.id, lead_id=lead.id if lead else None, user_id=contact.assigned_to_id or user.id,
-                        due_at=due, channel="call", note="Created by Vaastu AI")
+                        due_at=due, channel=action.params.get("channel", "call"), note=action.params.get("note") or "Created by Vaastu AI")
         db.add(item)
         db.flush()
         action.result = {"followup_id": item.id}

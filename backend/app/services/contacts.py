@@ -73,3 +73,35 @@ def create_lead_for(db: Session, contact: Contact, user: User) -> Lead:
     db.flush()
     timeline.log(db, user, "lead", f"Lead opened from {contact.source.replace('_', ' ')}", contact.id, lead.id)
     return lead
+
+
+def create_from_ai(db: Session, user: User, params: dict) -> Contact:
+    """Saves a buyer that Vaastu AI proposed and the user confirmed. Same rules as the Add buyer form."""
+    from fastapi import HTTPException
+    from pydantic import ValidationError
+
+    from app.services import audit, codes
+
+    payload = {k: v for k, v in params.items() if k != "requirement"} | {"is_buyer": True}
+    try:
+        body = ContactIn.model_validate(payload | ({"requirement": params["requirement"]} if params.get("requirement") else {}))
+    except ValidationError as error:
+        raise HTTPException(422, detail=error.errors()[0]["msg"].replace("Value error, ", "")) from error
+    if existing := find_existing(db, body.phone, body.email):
+        existing.is_buyer = True
+        ensure_lead(db, existing, user)
+        if body.requirement:
+            add_requirement(db, existing, user, body.requirement.model_dump())
+        audit.record(db, user, "attach_role", "contact", existing.id, via="assistant")
+        return existing
+    data = body.model_dump(exclude={"requirement"})
+    data["phone"] = normalize_phone(body.phone)
+    data["assigned_to_id"] = user.id
+    contact = Contact(**data, code=codes.next_code(db, Contact, "contact"), created_by_id=user.id)
+    db.add(contact)
+    db.flush()
+    create_lead_for(db, contact, user)
+    if body.requirement:
+        add_requirement(db, contact, user, body.requirement.model_dump())
+    audit.record(db, user, "create", "contact", contact.id, name=contact.name, via="assistant")
+    return contact

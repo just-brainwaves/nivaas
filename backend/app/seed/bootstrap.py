@@ -1,6 +1,7 @@
 """Creates the masters every installation needs, then optional demo data."""
 
 import logging
+import secrets
 import math
 from app.core.config import settings
 
@@ -57,16 +58,27 @@ def bootstrap(db: Session, with_demo: bool) -> None:
         return
     log.info("Fresh database, creating masters")
     roles = _roles(db)
-    _localities(db)
-    for name, group, has_bhk in vadodara.CATEGORIES:
-        db.add(PropertyCategory(name=name, group=group, has_bhk=has_bhk))
-    for name, category, body in vadodara.TEMPLATES:
-        db.add(WaTemplate(name=name, category=category, body=body))
-    db.add(User(
-        name="Harsh Mehta", email=settings.owner_email, title="Founder", phone="9824000001",
-        password_hash=hash_password(settings.owner_password),
-        role_id=roles["owner"].id, accent="#6d5dfc", monthly_target=0,
-    ))
+    if with_demo:
+        _localities(db)
+        for name, group, has_bhk in vadodara.CATEGORIES:
+            db.add(PropertyCategory(name=name, group=group, has_bhk=has_bhk))
+        for name, category, body in vadodara.TEMPLATES:
+            db.add(WaTemplate(name=name, category=category, body=body))
+    else:
+        # Clean start: only the city the business works in. Places, property types
+        # and everything else are added by the owner from Settings.
+        db.add(City(**vadodara.CITY))
+    if with_demo:
+        owner = User(name="Harsh Mehta", email="owner@nivaas.app", title="Founder", phone="9824000001",
+                     password_hash=hash_password("nivaas123"), role_id=roles["owner"].id, accent="#6d5dfc", monthly_target=0)
+    else:
+        password = settings.owner_password
+        if not password:
+            password = secrets.token_urlsafe(9)
+            log.warning("No OWNER_PASSWORD set. Owner %s was given the one time password: %s  Change it from My profile.", settings.owner_email, password)
+        owner = User(name=settings.owner_name, email=settings.owner_email.strip().lower(), title="Owner", phone="",
+                     password_hash=hash_password(password), role_id=roles["owner"].id, accent="#5b4cf0", monthly_target=0)
+    db.add(owner)
     db.commit()
     if with_demo:
         from app.seed.demo import build

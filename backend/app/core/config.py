@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     sarvam_tts_model: str = "bulbul:v2"
     sarvam_tts_speaker: str = "anushka"
 
+    # OpenAI powers Vaastu AI: the chat agent, listing drafts, smart search and voice fallback.
+    openai_api_key: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-6-luna"
+    openai_transcribe_model: str = "gpt-4o-mini-transcribe"
+    ai_max_steps: int = 8
+
     whatsapp_token: str | None = None
     whatsapp_phone_id: str | None = None
     whatsapp_verify_token: str = "nivaas-webhook"
@@ -33,9 +40,11 @@ class Settings(BaseSettings):
     max_image_mb: int = 12
     max_video_mb: int = 60
 
-    seed_demo_data: bool = True
-    owner_email: str = "owner@nivaas.app"
-    owner_password: str = "nivaas123"
+    seed_demo_data: bool = False
+    # The single owner account created on a fresh database. Everyone else is added by the owner.
+    owner_name: str = "Owner"
+    owner_email: str = "owner@vaastu.app"
+    owner_password: str | None = None
 
 
 @lru_cache

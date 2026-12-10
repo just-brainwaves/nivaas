@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.models.user import Role, User
-from app.core.config import settings
 
 MEMBERS = [
     ("Priya Shah", "priya@nivaas.app", "manager", "Sales Manager", "#0ea5a4", 0),
@@ -17,7 +16,7 @@ MEMBERS = [
 
 def build(db: Session) -> dict:
     roles = {r.key: r for r in db.scalars(select(Role))}
-    owner = db.scalar(select(User).where(User.email == settings.owner_email))
+    owner = db.scalar(select(User).where(User.email == "owner@nivaas.app"))
     password = hash_password("nivaas123")
     people = {"owner": owner}
     manager = None

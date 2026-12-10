@@ -1,5 +1,7 @@
 "use client"
 
+import Link from "next/link"
+
 import { cn } from "@/lib/cn"
 import { AlertTriangle, Building2, Camera, IndianRupee, MapPin, Ruler, Sparkles } from "lucide-react"
 import { useState, type FormEvent } from "react"
@@ -18,6 +20,7 @@ import { formatPhone, pincodeError } from "@/lib/validate"
 import type { Contact, Page, Property } from "@/types/api"
 import { toDraft, toPayload, type PropertyDraft } from "./defaults"
 import { PhotosField } from "./photos-field"
+import { AiFill, AiWrite, LISTING_DRAFT_KEY, mergeAi } from "./ai-assist"
 import { ALL_SPEC_FIELDS, has, KINDS, kindOf, labelFor, type SpecField } from "../kinds"
 
 const FACINGS = ["East", "West", "North", "South", "North East", "North West", "South East", "South West"]
@@ -25,7 +28,14 @@ const FACINGS = ["East", "West", "North", "South", "North East", "North West", "
 type Dupe = { id: number; code: string; title: string }
 
 export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved: (property: Property | null) => void }) {
-  const [draft, setDraft] = useState<PropertyDraft>(() => toDraft(initial))
+  const [draft, setDraft] = useState<PropertyDraft>(() => {
+    const base = toDraft(initial)
+    if (initial || typeof window === "undefined") return base
+    const saved = sessionStorage.getItem(LISTING_DRAFT_KEY)
+    if (!saved) return base
+    sessionStorage.removeItem(LISTING_DRAFT_KEY)
+    try { return mergeAi(base, JSON.parse(saved)) } catch { return base }
+  })
   const [saving, setSaving] = useState(false)
   const [dupes, setDupes] = useState<Dupe[]>([])
   const { localities } = useLocalities()
@@ -103,6 +113,16 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
 
   return (
     <form onSubmit={save} className="space-y-5">
+      {!initial && <AiFill onFill={(ai) => setDraft((d) => mergeAi(d, ai))} />}
+      {(!categories.length || !localities.length) && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-sun-100 bg-sun-50 p-4 sm:flex-row sm:items-center">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-sun-600" />
+          <p className="flex-1 text-sm text-ink-soft">
+            Before adding a listing, set up {[!categories.length && "property types", !localities.length && "the localities you work in"].filter(Boolean).join(" and ")}.
+          </p>
+          <Link href="/settings" className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-iris-600 ring-1 ring-line hover:bg-iris-50">Open settings</Link>
+        </div>
+      )}
       <FormSection index={0} title="The basics" hint="What it is and how it reached us" icon={<Building2 className="h-4 w-4" />}>
         <Grid>
           <Field label="Listing title" className="sm:col-span-2" error={err("title")}><Input required maxLength={160} placeholder="3 BHK apartment at Shaligram Heights" {...bind("title")} /></Field>
@@ -125,7 +145,7 @@ export function PropertyForm({ initial, onSaved }: { initial?: Property; onSaved
               {sellers.data?.items.map((s) => <option key={s.id} value={s.id}>{s.name} · {formatPhone(s.phone)}</option>)}
             </Select>
           </Field>}
-          <Field label="Description" className="sm:col-span-2 lg:col-span-3"><Textarea placeholder="Light filled corner unit, two minutes from the main road..." {...bind("description")} /></Field>
+          <Field label={<span className="flex items-center justify-between gap-2">Description <AiWrite draft={draft} category={category?.name} locality={localities.find((l) => String(l.id) === draft.locality_id)?.name} onWrite={(title, description) => set({ title: draft.title.trim().length >= 3 ? draft.title : title, description })} /></span>} className="sm:col-span-2 lg:col-span-3"><Textarea placeholder="Light filled corner unit, two minutes from the main road..." {...bind("description")} /></Field>
         </Grid>
       </FormSection>
 

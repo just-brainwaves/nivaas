@@ -11,6 +11,7 @@ import { useCan } from "@/features/auth/store"
 import { useApi } from "@/lib/api/hooks"
 import { useUrlState } from "@/lib/use-url-state"
 import type { Page, Property } from "@/types/api"
+import { AiSearch } from "./ai-search"
 import { FiltersBar, type PropertyFilters } from "./filters-bar"
 import { PropertyMap, type MapPin } from "./map"
 import { PropertyCard } from "./property-card"
@@ -34,8 +35,9 @@ export function PropertiesView() {
     bhk: url.get("bhk"),
     sort: url.get("sort", "newest"),
   }
+  const priceMin = url.get("price_min"), priceMax = url.get("price_max")
 
-  const list = useApi<Page<Property>>(["properties"], mode === "grid" ? "/properties" : null, { ...filters, size }, { placeholderData: (prev) => prev })
+  const list = useApi<Page<Property>>(["properties"], mode === "grid" ? "/properties" : null, { ...filters, price_min: priceMin || undefined, price_max: priceMax || undefined, size }, { placeholderData: (prev) => prev })
   const map = useApi<MapPin[]>(["properties", "map"], mode === "map" ? "/properties/map" : null, { zone: filters.zone, transaction: filters.transaction, status: filters.status || undefined })
 
   return (
@@ -56,6 +58,7 @@ export function PropertiesView() {
           </>
         }
       />
+      <AiSearch onFilters={(changes) => { setSize(PAGE); url.set(changes) }} />
       <FiltersBar value={filters} onChange={(changes) => { setSize(PAGE); url.set(changes) }} />
 
       {mode === "map" ? (

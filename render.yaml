@@ -1,6 +1,7 @@
-# Render Blueprint for the Nivaas API (quick demo setup)
-# SQLite lives on the free instance's temporary disk, so the demo data
-# is recreated fresh whenever the service restarts or wakes from sleep.
+# Render Blueprint for the API.
+# Set DATABASE_URL to a permanent Postgres database (Render Postgres, Neon or Supabase).
+# Without it the app falls back to SQLite on the instance's temporary disk, and every
+# restart starts again from an empty database.
 services:
   - type: web
     name: nivaas-api
@@ -17,4 +18,18 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: ENVIRONMENT
-        value: demo
+        value: production
+      - key: SEED_DEMO_DATA
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6-luna

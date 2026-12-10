@@ -14,7 +14,7 @@ DEFAULTS: dict[str, dict] = {
         "tiers": {"excellent": 80, "good": 60, "partial": 40},
     },
     "company": {
-        "name": "Nivaas Realty",
+        "name": "Vaastu Real Estate",
         "city": "Vadodara",
         "phone": "",
         "default_brokerage_pct": 1.0,

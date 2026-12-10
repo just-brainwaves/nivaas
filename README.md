@@ -34,18 +34,25 @@ Open http://localhost:3000. The web app forwards every `/api` call to the API, s
 
 Or start both at once from the project root with `./run.sh`.
 
-### Demo logins
+### First sign in
 
-Every account uses the password `nivaas123`.
+A fresh database starts empty: no places, property types, people or listings. Only the Vadodara city record and **one owner account** are created, from these settings:
 
-| Role | Email | What they see |
-|---|---|---|
-| Owner | owner@nivaas.app | Everything, including floor prices, Vaastu AI, settings and the audit trail |
-| Manager | priya@nivaas.app | Their own work plus their team, analytics and lead assignment |
-| Sales | rohan@nivaas.app, kavya@nivaas.app, arjun@nivaas.app, neha@nivaas.app | Only customers assigned to them. Floor prices stay hidden |
-| Accounts | accounts@nivaas.app | Brokerage, payments, incentives and business reports, read only on customers |
+| Variable | Meaning |
+|---|---|
+| `OWNER_EMAIL` | Owner sign in email (default `owner@vaastu.app`) |
+| `OWNER_PASSWORD` | Owner password. If unset, a one time password is printed in the server log |
+| `OWNER_NAME` | Shown in the app, editable later from My profile |
+| `DATABASE_URL` | Use a permanent Postgres URL in production. SQLite on a temporary disk is wiped on every restart |
 
-To start with an empty business, set `SEED_DEMO_DATA=false` before the first run. Only the owner account and the master data are created. Set its email and password with `OWNER_EMAIL` and `OWNER_PASSWORD`.
+The owner then sets up the business from inside the app:
+
+1. **Settings, Localities**: add the areas you work in.
+2. **Settings, Preferences**: add property types, or press *Add standard types*.
+3. **Team**: add managers, sales and accounts staff. Each person signs in with the email and password the owner gives them.
+4. Add sellers, listings and buyers as usual.
+
+For a sample business to explore, set `SEED_DEMO_DATA=true` on an empty database. Every demo account then uses the password `nivaas123` (owner@nivaas.app, priya@nivaas.app, rohan@nivaas.app, accounts@nivaas.app).
 
 ### Tests
 

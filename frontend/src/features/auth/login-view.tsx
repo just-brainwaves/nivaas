@@ -13,18 +13,11 @@ import type { Me } from "@/types/api"
 import { HeroShowcase } from "./hero-showcase"
 import { useAuth } from "./store"
 
-const DEMO = [
-  { label: "Owner", email: "owner@nivaas.app" },
-  { label: "Manager", email: "priya@nivaas.app" },
-  { label: "Sales", email: "rohan@nivaas.app" },
-  { label: "Accounts", email: "accounts@nivaas.app" },
-]
-
 export function LoginView() {
   const router = useRouter()
   const signIn = useAuth((s) => s.signIn)
-  const [email, setEmail] = useState("owner@nivaas.app")
-  const [password, setPassword] = useState("nivaas123")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -93,21 +86,7 @@ export function LoginView() {
             </Button>
           </form>
 
-          <div className="mt-7 border-t border-line pt-5">
-            <p className="mb-2.5 text-xs font-semibold text-muted">Explore the demo as</p>
-            <div className="grid grid-cols-4 gap-2">
-              {DEMO.map((demo) => (
-                <button
-                  key={demo.email}
-                  onClick={() => setEmail(demo.email)}
-                  className={`rounded-xl py-2 text-xs font-semibold transition ${email === demo.email ? "bg-iris-500 text-white" : "bg-white/70 text-ink-soft ring-1 ring-line hover:bg-white"}`}
-                >
-                  {demo.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-[11px] text-muted">Every demo account uses the password nivaas123</p>
-          </div>
+          <p className="mt-6 text-center text-xs text-muted">No account yet? Ask your company owner to add you from the Team page.</p>
         </motion.div>
       </section>
     </div>
