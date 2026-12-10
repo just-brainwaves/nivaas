@@ -3,6 +3,7 @@
 import type { Block } from "../types"
 import { ActionBlock, ListingDraftBlock } from "./action-blocks"
 import { ChartBlock } from "./chart-block"
+import { QuestionsBlock } from "./questions-block"
 import { PeopleBlock, PropertiesBlock, PropertyBlock, RecordsBlock, StatsBlock, TableBlock } from "./data-blocks"
 
 export function BlockView({ block }: { block: Block }) {
@@ -15,6 +16,7 @@ export function BlockView({ block }: { block: Block }) {
     case "stats": return <StatsBlock block={block} />
     case "table": return <TableBlock block={block} />
     case "action": return <ActionBlock block={block} />
+    case "questions": return <QuestionsBlock block={block} />
     case "listing_draft": return <ListingDraftBlock block={block} />
     default: return null
   }

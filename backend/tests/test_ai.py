@@ -35,6 +35,7 @@ SAMPLES = {
     "show_chart": {"kind": "pie", "title": "Split", "data": [{"label": "A", "value": 2}, {"label": "B", "value": 3}]},
     "show_stats": {"items": [{"label": "Deals", "value": 4}]},
     "show_table": {"columns": ["A", "B"], "rows": [[1, "x"]]},
+    "ask_user": {"intro": "A few details", "questions": [{"id": "bhk", "label": "BHK", "kind": "single", "options": ["1", "2", "3"]}]},
     "draft_listing": {"title": "Sunny 3 BHK", "description": "Nice", "category": "flat", "bhk": 3, "asking_price": 7500000},
 }
 
@@ -125,3 +126,18 @@ def test_buyer_proposal_creates_buyer(client, owner, ctx):
 def test_helpers_need_key(client, owner, monkeypatch):
     monkeypatch.setattr(llm, "is_configured", lambda: False)
     assert client.post("/api/ai/listing/parse", json={"text": "3 bhk in alkapuri 80 lakh"}, headers=owner).status_code == 400
+
+
+def test_agent_stops_after_questions(client, owner, monkeypatch):
+    calls = {"n": 0}
+
+    def fake(messages, specs=None, model=None):
+        calls["n"] += 1
+        return iter([{"tool_calls": [{"id": "q1", "name": "ask_user", "arguments": json.dumps(
+            {"intro": "A few details", "questions": [{"id": "bhk", "label": "BHK", "kind": "single", "options": ["2", "3"]}]})}], "finish": "tool_calls"}])
+
+    monkeypatch.setattr(llm, "is_configured", lambda: True)
+    monkeypatch.setattr(llm, "stream_chat", fake)
+    text = client.post("/api/ai/chat", json={"message": "List my flat in Gotri"}, headers=owner).text
+    blocks = [json.loads(l[5:])["block"] for l in text.splitlines() if l.startswith("data:") and '"block"' in l]
+    assert blocks[0]["type"] == "questions" and calls["n"] == 1

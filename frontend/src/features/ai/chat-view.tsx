@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn"
 import { shortDay } from "@/lib/format"
 import { useDictation, VOICE_LANGS } from "@/lib/voice/use-dictation"
 import { BlockView } from "./blocks"
+import { ChatContext } from "./chat-context"
 import { Markdown } from "./markdown"
 import { streamChat } from "./stream"
 import type { Conversation, Part, StreamEvent, ToolStep, Turn } from "./types"
@@ -231,7 +232,9 @@ export function ChatView() {
                 <p className="max-w-[85%] rounded-[20px] rounded-br-md bg-ink px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-white">{turn.text}</p>
               </motion.div>
             ) : (
-              <AssistantTurn key={turn.id} turn={turn} onSpeak={(text) => speech.speak(text, lang === "auto" ? "en" : lang, true)} />
+              <ChatContext.Provider key={turn.id} value={{ send: (t) => void send(t), busy: streaming, latest: turn.id === turns[turns.length - 1]?.id }}>
+                <AssistantTurn turn={turn} onSpeak={(text) => speech.speak(text, lang === "auto" ? "en" : lang, true)} />
+              </ChatContext.Provider>
             ))}
           </div>
         </div>

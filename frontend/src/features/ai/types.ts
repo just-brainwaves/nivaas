@@ -23,6 +23,8 @@ export type Block =
   | { type: "stats"; title: string; items: { label: string; value: number | null; unit?: Unit; delta?: number; hint?: string }[] }
   | { type: "table"; title: string; columns: string[]; rows: (string | number | null)[][] }
   | { type: "action"; id: number; intent: string; summary: string; status: string; draft?: string; details?: Record<string, unknown>; result?: Record<string, unknown> }
+  | { type: "questions"; intro: string; allow_skip: boolean; skip_label: string; submit_label: string
+      questions: { id: string; label: string; kind: "single" | "multi" | "number" | "text"; options?: string[]; unit?: string; placeholder?: string }[] }
   | { type: "listing_draft"; draft: Record<string, unknown>; missing: string[] }
 
 export type ToolStep = { id: string; name: string; label: string; status: "running" | "done" | "error" }

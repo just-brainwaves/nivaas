@@ -466,6 +466,19 @@ def listing_fields(db: Session, a: dict) -> tuple[dict, list[str]]:
     return draft, missing
 
 
+def ask_user(ctx: ToolContext, a: dict) -> Out:
+    questions = [q for q in a.get("questions") or [] if q.get("label")][:6]
+    if not questions:
+        return Out({"error": "Give at least one question."})
+    for i, q in enumerate(questions):
+        q.setdefault("id", f"q{i}")
+        q["kind"] = q.get("kind") if q.get("kind") in ("single", "multi", "number", "text") else ("single" if q.get("options") else "text")
+    block = {"type": "questions", "intro": a.get("intro") or "", "questions": questions,
+             "allow_skip": bool(a.get("allow_skip", True)), "skip_label": a.get("skip_label") or "Create listing now",
+             "submit_label": a.get("submit_label") or "Add these details"}
+    return Out({"asked": True, "note": "The card is on screen. Stop now and wait for the user's answer."}, [block])
+
+
 # ---------- registry ----------
 
 def _fn(name: str, description: str, properties: dict, required: list[str] | None = None) -> dict:
@@ -527,6 +540,15 @@ SPECS = [
         "name": S, "phone": S, "priority": {"type": "string", "enum": ["hot", "warm", "cold"]}, "source": S, "notes": S,
         "transaction": {"type": "string", "enum": ["sale", "rent", "lease"]}, "category": S, "localities": STRS,
         "budget_min": N, "budget_max": N, "bhk_min": I, "bhk_max": I, "requirement_notes": S}, ["name", "phone"]),
+    _fn("ask_user", "Ask the user short questions as tappable cards instead of plain text. Use it to collect missing details (listing facts, buyer needs, which person or property they mean). Up to 6 questions, each with ready options where possible. After calling it, stop and wait.", {
+        "intro": S | {"description": "One short line above the card, in the user's language"},
+        "questions": {"type": "array", "items": {"type": "object", "properties": {
+            "id": S | {"description": "Field name, e.g. bhk, locality, carpet_area, furnishing"},
+            "label": S, "kind": {"type": "string", "enum": ["single", "multi", "number", "text"]},
+            "options": STRS, "unit": S | {"description": "e.g. sq ft, ₹, floors"}, "placeholder": S},
+            "required": ["label", "kind"]}},
+        "allow_skip": B | {"description": "Show the 'Create listing now' button. True for listing details."},
+        "skip_label": S, "submit_label": S}, ["questions"]),
     _fn("draft_listing", "Prepare a new property listing from what the user described. Opens a prefilled form for review; nothing is saved yet. Write an appealing title and description. Every text field must be in English, even if the user spoke Hindi or Gujarati.", {
         "title": S, "description": S, "category": S, "transaction": {"type": "string", "enum": ["sale", "rent", "lease"]}, "locality": S, "society": S,
         "bhk": I, "bathrooms": I, "carpet_area": N, "builtup_area": N, "plot_area": N, "floor": I, "total_floors": I,
@@ -543,7 +565,7 @@ HANDLERS = {
     "pending_followups": pending_followups, "visits_schedule": visits_schedule, "pending_brokerage": pending_brokerage,
     "compare_months": compare_months, "demand_by_area": demand_by_area, "team_performance": team_performance,
     "show_chart": show_chart, "show_stats": show_stats, "show_table": show_table,
-    "propose_followup": propose_followup, "propose_whatsapp": propose_whatsapp, "propose_buyer": propose_buyer, "draft_listing": draft_listing,
+    "ask_user": ask_user, "propose_followup": propose_followup, "propose_whatsapp": propose_whatsapp, "propose_buyer": propose_buyer, "draft_listing": draft_listing,
 }
 
 LABELS = {
@@ -555,7 +577,7 @@ LABELS = {
     "compare_months": "Comparing months", "demand_by_area": "Mapping buyer demand", "team_performance": "Scoring the team",
     "show_chart": "Drawing a chart", "show_stats": "Building tiles", "show_table": "Building a table",
     "propose_followup": "Preparing a reminder", "propose_whatsapp": "Drafting a message", "propose_buyer": "Preparing the buyer",
-    "draft_listing": "Drafting the listing",
+    "draft_listing": "Drafting the listing", "ask_user": "Preparing questions",
 }
 
 
