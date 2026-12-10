@@ -61,13 +61,23 @@ export function PreferencesPanel() {
   const loadDemo = async () => {
     if (!window.confirm("Load sample listings, buyers, sellers, deals and a team so you can demo every feature? This only works while there are no listings.")) return
     setLoadingDemo(true)
+    const progress = toast.loading("Loading sample data. This can take 2 to 4 minutes, keep this page open.")
     try {
       await request("/demo-data", { method: "POST" })
-      client.clear()
-      toast.success("Sample business loaded")
-      setTimeout(() => window.location.assign("/"), 600)
+      for (let i = 0; i < 160; i++) {
+        await new Promise((r) => setTimeout(r, 3000))
+        const st = await request<{ status: string; message: string; properties: number }>("/demo-data")
+        if (st.status === "error") throw new Error(st.message || "Sample data could not be loaded")
+        if (st.status === "done" || (st.status === "idle" && st.properties > 0)) {
+          toast.success(`Sample business loaded with ${st.properties} listings`, { id: progress })
+          client.clear()
+          setTimeout(() => window.location.assign("/"), 800)
+          return
+        }
+      }
+      throw new Error("Still working. Refresh in a few minutes.")
     } catch (error) {
-      toast.error((error as Error).message)
+      toast.error((error as Error).message, { id: progress })
     } finally {
       setLoadingDemo(false)
     }

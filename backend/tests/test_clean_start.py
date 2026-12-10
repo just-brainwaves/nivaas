@@ -14,6 +14,13 @@ with TestClient(app) as c:
     assert c.get("/api/properties", headers=h).json()["total"] == 0
     r = c.post("/api/demo-data", headers=h)
     assert r.status_code == 200, r.text
+    import time
+    for _ in range(120):
+        st = c.get("/api/demo-data", headers=h).json()
+        if st["status"] != "running":
+            break
+        time.sleep(0.5)
+    assert st["status"] == "done", st
     assert c.get("/api/properties", headers=h).json()["total"] > 10
     assert c.post("/api/demo-data", headers=h).status_code == 400
 print("ok")

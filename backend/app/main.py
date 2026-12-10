@@ -18,8 +18,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
+    local = settings.database_url.startswith("sqlite")
     with SessionLocal() as db:
-        bootstrap(db, with_demo=settings.seed_demo_data)
+        bootstrap(db, with_demo=settings.seed_demo_data, seed_now=local)
+    if settings.seed_demo_data and not local:
+        from app.seed import demo_job
+        demo_job.start()  # in the background, so the server is up long before the sample data finishes
     yield
 
 

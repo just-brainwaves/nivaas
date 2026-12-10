@@ -79,12 +79,12 @@ def load_demo(db: Session) -> bool:
     return True
 
 
-def bootstrap(db: Session, with_demo: bool) -> None:
+def bootstrap(db: Session, with_demo: bool, seed_now: bool = True) -> None:
     if not db.scalar(select(Role.id).limit(1)):
         _create(db, with_demo)
     ensure_masters(db)
     db.commit()
-    if with_demo:
+    if with_demo and seed_now:
         load_demo(db)
 
 

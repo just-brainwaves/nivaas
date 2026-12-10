@@ -76,10 +76,19 @@ def ping(_: User = Depends(current_user)):
 
 @router.post("/demo-data")
 def load_demo_data(db: Session = Depends(get_db), user: User = Depends(require("settings.manage"))):
-    """Loads sample listings, buyers, deals and activity so every feature can be demoed. Only into an empty business."""
-    from app.seed.bootstrap import load_demo
-    if not load_demo(db):
+    """Starts loading sample listings, buyers, deals and activity. Only into an empty business. Poll GET for progress."""
+    from app.models.property import Property
+    from app.seed import demo_job
+    if db.scalar(select(Property.id).limit(1)):
         raise bad_request("Sample data can only be loaded while the business has no listings")
+    demo_job.start()
     audit.record(db, user, "load", "demo_data", None)
     db.commit()
-    return {"ok": True}
+    return demo_job.state
+
+
+@router.get("/demo-data")
+def demo_data_status(db: Session = Depends(get_db), _: User = Depends(require("settings.manage"))):
+    from app.models.property import Property
+    from app.seed import demo_job
+    return {**demo_job.state, "properties": db.scalar(select(func.count(Property.id)))}
