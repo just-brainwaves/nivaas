@@ -22,6 +22,12 @@ def build(db: Session) -> dict:
     people = {"owner": owner}
     manager = None
     for index, (full, email, role, title, accent, target) in enumerate(MEMBERS):
+        existing = db.scalar(select(User).where(User.email == email))
+        if existing:  # a half finished earlier run already made this person; reuse them
+            if role == "manager":
+                manager = existing
+            people[email.split("@")[0]] = existing
+            continue
         user = User(
             name=full, email=email, title=title, accent=accent, monthly_target=target, password_hash=password,
             role_id=roles[role].id, phone=f"98240000{index + 2:02d}",
